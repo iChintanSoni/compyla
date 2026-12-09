@@ -51,8 +51,9 @@ Issue: #92 · Intent: [intent.md](intent.md)
 - **`packages/` asks, template packages refuse.** The prototype is frozen but has legitimate
   changes ahead (#78, #27), so the hook asks. A template package is never written by hand, so the
   hook refuses.
-- **Formatting uses `rustfmt` on the one file**, not `cargo fmt --all`, so the hook stays fast and
-  file-scoped as the article asks. Heavy checks stay in `make verify`.
+- **Formatting uses `rustfmt` on the one file** (and the out-of-line modules it declares), not
+  `cargo fmt --all`, so the hook stays fast as the article asks. It covers `crates/` and `hosts/`
+  only: `spikes/` isn't rustfmt-clean and CI doesn't format-check it. Heavy checks stay in `make verify`.
 
 ## Contract changes
 
@@ -74,7 +75,8 @@ None. No behavior, spec section, code, schema or fixture changes.
   maintainer accepts this, or asks for more hooks.
 - **The hooks see only the file tools.** A shell command (`sed -i`, a redirect) that writes under
   `packages/` isn't checked; the generators must write packages through the shell. Review is the
-  backstop.
+  backstop. A git worktree outside `.claude/worktrees/` isn't recognized either.
+- **The hooks need `jq`.** Without it the path hook warns and checks nothing.
 - **A project hook doesn't run when Claude Code starts in a subfolder** (the article's own note).
   Start sessions at the repository root.
 - **"Things Claude gets wrong" is seeded,** from two corrections the maintainer made and from rules

@@ -1,6 +1,6 @@
 ---
 name: write-intent
-description: Write a change's intent.md, the Plan-stage artifact, from the repository template. Use when the user describes a problem, idea, bug or feature to capture before design, asks for an intent or proto-spec, or starts work on an issue that has no intent/<issue>-<slug>/intent.md yet.
+description: Write a change's intent.md, the Plan-stage artifact, from the repository template. Use when the user describes a problem, idea, bug or feature to capture before design, asks for an intent or proto-spec, or starts work on a feature, spec change or bug fix whose issue has no intent/<issue>-<slug>/intent.md yet. Not needed for a chore, a dependency bump or review fixes.
 ---
 
 # Write intent.md

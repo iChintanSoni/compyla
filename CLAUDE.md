@@ -6,8 +6,8 @@ and xlsx, each written natively. Output must be byte-reproducible.
 Three implementations live here:
 
 - **`crates/` + `hosts/`: the Rust implementation (D10).** All new work goes here.
-- **`packages/`: the TypeScript prototype**, frozen as the conformance oracle until Phase D. Don't
-  add features to it.
+- **`packages/`: the TypeScript prototype**, frozen as the reference and the conformance oracle. It
+  gets retired in Phase D. Don't add features to it.
 - **`spikes/`: the Phase A toolchain checks** (comrak positions, Typst determinism, napi/PyO3/WASM
   bindings), a separate Cargo workspace excluded from the main one. Any change under `spec/`
   triggers the Toolchain checks workflow.
@@ -31,7 +31,8 @@ make verify    # lint, test, spec, oracle, in that order; ends with "verify: ok"
 | `make spec` | `node spec/tools/check.mjs --schemas` | no errors |
 | `make oracle` | `node spec/tools/oracle.mjs` (needs `pnpm install && pnpm build`, and `uv`) | no mismatches |
 
-If a test or a fixture fails, fix the code, not the test.
+If a test or a fixture fails, fix the code, not the test. If `make lint` fails on formatting, run
+`cargo fmt --all`.
 
 The CLI (`hosts/cli`); write output outside the repo, since `convert` without `-o` writes next to
 its input:
@@ -49,8 +50,9 @@ Prototype (Node ≥ 22.13, pnpm 11): `pnpm install`, `pnpm build`, `pnpm test`, 
 
 ## Conventions
 
-- **Every change carries `intent.md` → `spec.md` → `plan.md`** in `intent/<issue>-<slug>/`
-  (`intent/README.md`). Write them with the `write-intent` and `write-spec` skills and plan mode.
+- **A feature, a spec change and a bug fix carry `intent.md` → `spec.md` → `plan.md`** in
+  `intent/<issue>-<slug>/` (`intent/README.md`); a chore, a dependency bump and review fixes need
+  only the issue. Write the files with the `write-intent` and `write-spec` skills and plan mode.
   When the implementation departs from the plan, update `plan.md` in the same commit.
 - **Spec first (D16).** The spec is the source of truth, not the code: `docs/markdown-spec.md`
   (`§n`, changes as `Cn` rows), `docs/architecture.md` (`Dn`) and `spec/`. Before changing
@@ -64,13 +66,17 @@ Prototype (Node ≥ 22.13, pnpm 11): `pnpm install`, `pnpm build`, `pnpm test`, 
   paths and unbounded memory are bugs; add regressions to `crates/compyla/tests/hostile.rs`.
 - **Nothing is dropped silently.** Content that can't be represented produces a registered
   diagnostic with a defined fallback (§11.1).
-- **Toolchain:** `unsafe_code` is forbidden workspace-wide. MSRV is 1.89. Edition is 2024.
-- **Workflow:** issue (on project #9, milestones as phases) → branch from `main` → the intent chain → implement with tests →
-  `make verify` → pull request that closes the issue and fills in the template → independent
-  review against `REVIEW.md` → CI green → rebase merge. Every review finding is fixed in the pull
-  request, as "Fix the review of …" commits, or filed as an issue. Nothing moves to the next milestone while one is still open.
-- **`main` is protected:** pull requests only, review threads resolved, `Rust result`,
-  `Toolchain result`, `test (22)` and `test (24)` passing, the branch up to date with `main`.
+- **Toolchain:** `unsafe_code` is forbidden workspace-wide. MSRV is 1.89 (comrak's minimum),
+  checked in CI. Edition is 2024.
+- **Workflow:** issue (on project #9, milestones as phases) → branch from `main` → the intent
+  chain → implement with tests → `make verify` → pull request that closes the issue and fills in
+  the template → independent review against `REVIEW.md` → CI green → rebase merge. Every review
+  finding is fixed in the pull request, as "Fix the review of …" commits, or filed as an issue.
+  Nothing moves to the next milestone while one is still open.
+- **`main` is protected by a ruleset:** changes arrive only through pull requests, merged by rebase
+  (the only method allowed), so history stays linear. Review threads must be resolved, and
+  `Rust result`, `Toolchain result`, `test (22)` and `test (24)` must pass. The branch must be up
+  to date with `main`, so rebase it when `main` has moved.
 - **Commits:** an imperative subject of at most 72 characters; the body says what changed and why.
 - **Real viewers:** output that changes must open in PowerPoint, Excel or Word with no repair
   prompt and a clean accessibility check. An agent can't confirm that: say in the pull request what
@@ -92,8 +98,8 @@ renderers only turn them into geometry. What each crate owns: `crates/CLAUDE.md`
 
 When Claude makes a mistake twice, or a review flags the same thing twice, the correction goes here.
 
-- **Reviewing before the pull request exists, or while CI runs.** Open the pull request, then
-  review it, then wait for CI.
+- **Reviewing before the pull request exists.** The order is: open the pull request, review it,
+  fix the findings, then wait for CI on the final commit and fix what fails.
 - **Finishing with items "left as is".** Every finding, doubt and offer is closed or filed as an
   issue before the next task. When the user is needed, ask then, not in the final summary.
 - **Making a template package by hand.** Edit the generating script and regenerate.
