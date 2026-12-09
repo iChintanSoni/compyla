@@ -62,12 +62,13 @@ Nothing moves to the next milestone while a finding, a doubt or an offer from th
 still open.
 
 The ruleset that protects `main` is enforced in the repository's settings. A copy is kept in
-[`.github/rulesets/protect-main.json`](.github/rulesets/protect-main.json), in the format GitHub
-imports, so a change to it shows up in history. After changing the ruleset, export it again in the
-same pull request that needs the change:
+[`.github/rulesets/protect-main.json`](.github/rulesets/protect-main.json), in the shape the
+rulesets REST API accepts, so a change to it shows up in history. The copy is kept in step by hand:
+after changing the ruleset, export it again in the same pull request that needs the change.
 
 ```bash
-gh api repos/iChintanSoni/compyla/rulesets/26278520 \
+id=$(gh api 'repos/{owner}/{repo}/rulesets' --jq '.[] | select(.name == "Protect main").id')
+gh api "repos/{owner}/{repo}/rulesets/$id" \
   --jq '{name,target,enforcement,conditions,bypass_actors,rules}' | jq -S . > .github/rulesets/protect-main.json
 ```
 
