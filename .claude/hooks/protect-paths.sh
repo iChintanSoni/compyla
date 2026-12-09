@@ -10,11 +10,18 @@
 set -u
 
 input=$(cat)
+if ! command -v jq >/dev/null 2>&1; then
+  echo "protect-paths.sh: jq is not installed, so protected paths are not being checked." >&2
+  exit 1
+fi
 file=$(jq -r '.tool_input.file_path // .tool_input.notebook_path // empty' <<<"$input" 2>/dev/null)
 [ -z "$file" ] && exit 0
 
 # Make the path relative to the repository, also inside an agent worktree.
-root="${CLAUDE_PROJECT_DIR:-$PWD}"
+# Both sides are resolved first, so `..`, `//`, a trailing slash or a symlinked root can't hide a path.
+resolve_dir() { (cd "$1" 2>/dev/null && pwd -P) || printf '%s' "${1%/}"; }
+root=$(resolve_dir "${CLAUDE_PROJECT_DIR:-$PWD}")
+file="$(resolve_dir "$(dirname "$file")")/$(basename "$file")"
 rel="${file#"$root"/}"
 case "$rel" in
   .claude/worktrees/*/*) rel="${rel#.claude/worktrees/*/}" ;;

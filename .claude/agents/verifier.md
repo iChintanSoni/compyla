@@ -23,8 +23,8 @@ Write every output under a new directory from `mktemp -d`, never inside the repo
    Check that the diagnostics and the output are what the change's `spec.md` requires, not merely
    that the command exits 0.
 
-3. **Exercise two neighboring flows** the change could have disturbed: another format built from
-   the same composed model, the same format with `--strict`, a supplied `--template`, or one of
+3. **Exercise two neighboring flows** the change could have disturbed: another format the
+   change could reach, the same format with `--strict`, a supplied `--template`, or one of
    `examples/deck.md`, `examples/budget.md`, `examples/report.md` and `examples/broken.md`.
 
 4. **Check determinism.** Convert each output a second time to another path and compare the bytes
