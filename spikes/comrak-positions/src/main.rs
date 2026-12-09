@@ -714,8 +714,9 @@ fn allowed(url: &str) -> bool {
     url.starts_with('#') || !(url.starts_with('/') || url.starts_with('\\') || url.contains('\\'))
 }
 
-/// GFM 0.29 cell splitting for `raw` (markdown-spec.md §4.6): split on unescaped pipes, outer pipes
-/// optional, cells trimmed of spaces and tabs, `\|` unescaped.
+/// Cell splitting for `raw` (markdown-spec.md §4.6, C64): unescaped pipes split, outer pipes
+/// optional, cells trimmed of spaces and tabs, `\|` unescaped. Backslashes pair up: in `a\\|` the
+/// first escapes the second, so the pipe after them splits and `raw` keeps `a\\`.
 fn split_cells(row: &str) -> Vec<String> {
     let trimmed = row.trim_matches([' ', '\t']);
     let mut cells = Vec::new();
