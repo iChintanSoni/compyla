@@ -11,7 +11,7 @@ on:
   # Nightly, everything on every OS: a new stable Rust or a runner image change shows up without
   # waiting for a pull request to touch these paths (#98). Also runnable by hand.
   schedule:
-    - cron: "47 3 * * *" # half an hour after Rust, so two failures add to one issue
+    - cron: "47 3 * * *" # half an hour after Rust, so the two rarely report at once
   workflow_dispatch:
 
 # Read-only (#102). Only the result job writes: it reports a failed nightly or manual run as an
@@ -50,6 +50,8 @@ jobs:
           # A PR checks out its merge commit: its first parent is the base branch. Listed apart
           # from the match, so a failing diff fails this step instead of skipping every job.
           files=$(git diff --name-only HEAD^1 HEAD)
+          # Markdown under spikes/ (the README's results) builds nothing.
+          files=$(grep -vE '^spikes/.*\.md$' <<<"$files" || true)
           if grep -qE '^(spikes/|\.github/workflows/toolchain-checks\.yml$)' <<<"$files"; then
             echo "scope=full" >> "$GITHUB_OUTPUT"
           elif grep -qE '^spec/' <<<"$files"; then
@@ -81,7 +83,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: stable
-          targets: wasm32-unknown-unknown
+          # Only Check 3 builds for WASM.
+          targets: ${{ env.FULL == 'true' && 'wasm32-unknown-unknown' || '' }}
 
       # Caches are saved from main only (#121): a pull request's cache serves only that pull
       # request, and each one's ~500 MB would crowd main's out of the repository's 10 GB.
@@ -134,8 +137,12 @@ jobs:
     env:
       FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
     steps:
+      # Only the script, and without keeping the token in .git/config.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.FAILED == 'true' && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event_name)
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
       - if: env.FAILED == 'true' && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event_name)
         env:
           GH_TOKEN: ${{ github.token }}

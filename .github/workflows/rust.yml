@@ -164,8 +164,12 @@ jobs:
     env:
       FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
     steps:
+      # Only the script, and without keeping the token in .git/config.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.FAILED == 'true' && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event_name)
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
       - if: env.FAILED == 'true' && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event_name)
         env:
           GH_TOKEN: ${{ github.token }}
