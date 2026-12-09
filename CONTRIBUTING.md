@@ -30,26 +30,33 @@ nothing is left only in a comment.
 
 ## The flow for every change
 
+The flow follows Anthropic's
+[AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook), with
+its artifact names: [`intent/README.md`](intent/README.md).
+
 1. **Start from an issue.** Branch from `main`.
-2. **Spec first.** A behavior change starts in `docs/markdown-spec.md`: the text, a C-numbered entry
+2. **Plan, design, then plan the build.** In `intent/<issue>-<slug>/`, commit `intent.md` (the
+   problem and the outcome), then `spec.md` (the design, and what it changes in the contracts), then
+   `plan.md` (files, order, risks, proof). A chore, a dependency bump and review fixes need only the
+   issue.
+3. **Spec first.** A behavior change starts in `docs/markdown-spec.md`: the text, a C-numbered entry
    in the change log, and the diagnostics registry if codes change.
-3. **Implement it with tests:** unit and integration tests, and conformance fixtures that pin the
-   behavior (generated binaries come from scripts in `spec/tools/`, never hand-made).
-4. **Run everything locally:**
+4. **Implement it with tests:** unit and integration tests, and conformance fixtures that pin the
+   behavior (generated binaries come from scripts in `spec/tools/`, never hand-made). When the
+   implementation departs from `plan.md`, update it in the same commit.
+5. **Run everything locally:**
    ```bash
-   cargo fmt --all
-   cargo clippy --workspace --all-targets -- -D warnings
-   cargo test --workspace            # the render suite needs uv
-   node spec/tools/check.mjs --schemas
-   node spec/tools/oracle.mjs        # needs the prototype built: pnpm install && pnpm build
+   make verify    # cargo fmt --check, clippy -D warnings, cargo test, check.mjs --schemas, oracle.mjs
    ```
-5. **Check output in real viewers** when it changes: open it in PowerPoint, Excel or Word, with no
+   The render suite needs `uv`; the oracle needs the prototype built (`pnpm install && pnpm build`).
+6. **Check output in real viewers** when it changes: open it in PowerPoint, Excel or Word, with no
    repair prompt and a clean accessibility check.
-6. **Open a pull request** that closes the issue, and fill in its checklist.
-7. **Independent review.** Fix every finding, or file it as an issue. Fix commits are reviewed too.
-8. **CI green** on the final commit. `main` is protected: changes arrive only through pull requests
+7. **Open a pull request** that closes the issue, and fill in its checklist.
+8. **Independent review** against [`REVIEW.md`](REVIEW.md). Fix every finding, or file it as an
+   issue. Fix commits are reviewed too.
+9. **CI green** on the final commit. `main` is protected: changes arrive only through pull requests
    with passing checks, and history stays linear (rebase merges).
-9. **Merge**, then move the issue to Done and pick the next.
+10. **Merge**, then move the issue to Done and pick the next.
 
 Nothing moves to the next milestone while a finding, a doubt or an offer from the current one is
 still open.

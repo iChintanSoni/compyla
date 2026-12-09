@@ -1,0 +1,43 @@
+#!/bin/bash
+# PreToolUse hook for Edit, Write and NotebookEdit: guards the paths CLAUDE.md protects.
+#
+#   template packages   refused: they come from their generating scripts
+#   packages/           asks: the TypeScript prototype is frozen as the conformance oracle
+#
+# It reads the tool call as JSON on stdin and answers with a permission decision. It sees only the
+# file tools: a shell command that writes to these paths is not checked here, and review is the
+# backstop (REVIEW.md).
+set -u
+
+input=$(cat)
+file=$(jq -r '.tool_input.file_path // .tool_input.notebook_path // empty' <<<"$input" 2>/dev/null)
+[ -z "$file" ] && exit 0
+
+# Make the path relative to the repository, also inside an agent worktree.
+root="${CLAUDE_PROJECT_DIR:-$PWD}"
+rel="${file#"$root"/}"
+case "$rel" in
+  .claude/worktrees/*/*) rel="${rel#.claude/worktrees/*/}" ;;
+esac
+
+decide() {
+  jq -n --arg decision "$1" --arg reason "$2" '{
+    hookSpecificOutput: {
+      hookEventName: "PreToolUse",
+      permissionDecision: $decision,
+      permissionDecisionReason: $reason
+    }
+  }'
+  exit 0
+}
+
+shopt -s nocasematch
+case "$rel" in
+  *.potx | *.pptx | *.potm | *.pptm | *.dotx | *.docx | *.dotm | *.docm | *.xltx | *.xlsx | *.xltm | *.xlsm)
+    decide deny "Template and document packages are never written by hand. Edit the generator and regenerate: python3 -I spec/tools/make_templates.py (fixture templates) or python3 -I crates/compyla-pptx/house/make_house.py (house.potx). See the conformance-fixtures skill."
+    ;;
+  packages/*)
+    decide ask "packages/ is the TypeScript prototype, frozen as the conformance oracle until Phase D. New work goes in crates/ and hosts/. Approve only for a change the issue calls for, such as a dependency fix."
+    ;;
+esac
+exit 0

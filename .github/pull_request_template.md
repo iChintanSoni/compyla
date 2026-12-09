@@ -11,10 +11,11 @@ Closes #
 ## Checklist
 
 - [ ] Linked issue above (`Closes #…`); labels and milestone set on it
+- [ ] `intent/<issue>-<slug>/`: `intent.md`, `spec.md` and `plan.md` committed, and `plan.md` matches the diff — or N/A (chore, dependency bump)
 - [ ] Tests: unit or integration tests, and conformance fixtures for new behavior
-- [ ] Ran locally: `cargo fmt --all`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, `node spec/tools/check.mjs --schemas`, `node spec/tools/oracle.mjs`
+- [ ] Ran locally: `make verify` (fmt, clippy, tests, `check.mjs --schemas`, the oracle), ending with `verify: ok`
 - [ ] Spec: behavior changes recorded in `docs/markdown-spec.md` with a C-number, registry and fixtures updated — or N/A
 - [ ] Output changed? Opened in real viewers (which), no repair prompt, accessibility checked — or N/A
 - [ ] Docs: wiki, README, roadmap or milestone updated — or N/A
-- [ ] Independent review done; every finding fixed here or filed as an issue
+- [ ] Independent review done against `REVIEW.md`; every finding fixed here or filed as an issue
 - [ ] CI green on the final commit
