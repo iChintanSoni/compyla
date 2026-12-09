@@ -9,10 +9,10 @@ surfaces.
 
 ## Installation
 
-> **Nothing is published yet.** No Compyla package is on npm, PyPI or crates.io, so don't install
-> one by name: a package under that name isn't ours. This page describes the TypeScript prototype,
-> which you build from source. The first release ships from the Rust core (see the
-> [roadmap](roadmap.md)).
+> **Nothing is released yet.** There is no Compyla package to install from npm, PyPI or crates.io:
+> the names hold empty placeholders at most, so don't install one by name. This page describes the
+> TypeScript prototype, which you build from source. The first release ships from the Rust core
+> (see the [roadmap](roadmap.md)).
 
 With Node 26 or later and pnpm 11, build every package, the CLI, server and web UI included:
 

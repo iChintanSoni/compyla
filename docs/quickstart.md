@@ -2,10 +2,10 @@
 
 From nothing to a real `.docx` in under 5 minutes.
 
-> **Nothing is published yet.** No Compyla package is on npm, PyPI or crates.io, so don't install
-> one by name: a package under that name isn't ours. This page describes the TypeScript prototype,
-> which you build from source. The first release ships from the Rust core (see the
-> [roadmap](roadmap.md)).
+> **Nothing is released yet.** There is no Compyla package to install from npm, PyPI or crates.io:
+> the names hold empty placeholders at most, so don't install one by name. This page describes the
+> TypeScript prototype, which you build from source. The first release ships from the Rust core
+> (see the [roadmap](roadmap.md)).
 
 ## 1. Build from source
 
@@ -66,8 +66,8 @@ examples/broken.md:9: warning: Unknown directive "made-up-directive" for the doc
   hint: Known docx directives: toc, pagebreak, image.
 ```
 
-Every diagnostic is line-referenced with a suggested fix — that's true in the CLI, the SDK, and (once
-built) the server, since they all share one diagnostics shape (see [cli.md](cli.md)).
+Every diagnostic is line-referenced with a suggested fix — that's true in the CLI, the SDK, and the
+server, since they all share one diagnostics shape (see [cli.md](cli.md)).
 
 ## 4. Convert it
 
