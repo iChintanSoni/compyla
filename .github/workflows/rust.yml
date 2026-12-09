@@ -222,9 +222,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           NEEDS_FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
-          RESULT_JOB_NAME: Rust result
         run: bash .github/scripts/check-jobs.sh
-      - if: steps.gate.outputs.failed == 'true' && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event_name)
+      - if: always() && steps.gate.outcome != 'skipped' && steps.gate.outputs.failed != 'false' && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event_name)
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash .github/scripts/report-nightly-failure.sh
