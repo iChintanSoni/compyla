@@ -2,3 +2,14 @@ packages:
   - "packages/*"
 allowBuilds:
   esbuild: true
+# Security fixes for the frozen prototype's transitive dependencies (#78): each pins the patched
+# release inside the range its dependents already allow, so no direct dependency changes. Alerts
+# whose fix needs a major outside that range (glob, unzipper and uuid under exceljs, image-size
+# under pptxgenjs) are dismissed with their reason instead. The prototype is retired in Phase D.
+overrides:
+  "brace-expansion@^1": "^1.1.21"
+  "brace-expansion@^2": "^2.1.7"
+  "undici@^8": "^8.12.2"
+  "vite@^7": "^7.3.7"
+  "postcss@^8": "^8.5.23"
+  "source-map-js@^1": "^1.2.2"
