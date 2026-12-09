@@ -71,6 +71,8 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          # rust-cache hashes member manifests, not the virtual root that holds [profile.*] (#121).
+          key: ${{ hashFiles('Cargo.toml') }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
@@ -92,6 +94,8 @@ jobs:
           toolchain: stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          # rust-cache hashes member manifests, not the virtual root that holds [profile.*] (#121).
+          key: ${{ hashFiles('Cargo.toml') }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
       # The render suite checks output with spec/tools/render_check.py, run through uv.
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -119,6 +123,8 @@ jobs:
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          # rust-cache hashes member manifests, not the virtual root that holds [profile.*] (#121).
+          key: ${{ hashFiles('Cargo.toml') }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo check --workspace --lib --bins
       # Measurement is in every build, WASM included (markdown-spec.md §13, C62).
@@ -138,6 +144,8 @@ jobs:
           targets: wasm32-unknown-unknown, wasm32-wasip1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          # rust-cache hashes member manifests, not the virtual root that holds [profile.*] (#121).
+          key: ${{ hashFiles('Cargo.toml') }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo build --release -p compyla-wasm --target wasm32-unknown-unknown
       # Measurement gives the same widths on wasm32 as natively (§13, C62): compyla-fonts' tests,

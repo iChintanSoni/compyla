@@ -78,8 +78,8 @@ jobs:
     # Checks 1 and 2 compare output, not code size, so they build without the release profile's
     # fat LTO: with it, every run spent about two minutes relinking Typst even with every
     # dependency cached (#121). Set for the whole job, not per step, because rust-cache hashes the
-    # job's CARGO* variables into its key: a cache built with other settings is then a miss and
-    # gets replaced, not restored as a "full match" that is never saved again.
+    # job's CARGO* variables into its key: a cache built with other settings is then a miss, and
+    # the next green run on main saves a new one, instead of a "full match" never saved again.
     env:
       FULL: ${{ needs.changes.outputs.scope == 'full' }}
       CARGO_PROFILE_RELEASE_LTO: "false"
@@ -98,6 +98,8 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: spikes
+          # rust-cache hashes member manifests, not the virtual root that holds [profile.*].
+          key: ${{ hashFiles('spikes/Cargo.toml') }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
