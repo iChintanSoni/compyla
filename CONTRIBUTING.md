@@ -34,7 +34,8 @@ The flow follows Anthropic's
 [AI-native SDLC playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook), with
 its artifact names: [`intent/README.md`](intent/README.md).
 
-1. **Start from an issue.** Branch from `main`.
+1. **Start from an issue.** Branch from `main` as `<issue>-<slug>`
+   ([Branches and merges](#branches-and-merges)).
 2. **Plan, design, then plan the build.** In `intent/<issue>-<slug>/`, commit `intent.md` (the
    problem and the outcome), then `spec.md` (the design, and what it changes in the contracts), then
    `plan.md` (files, order, risks, proof). A chore, a dependency bump and review fixes need only the
@@ -61,6 +62,51 @@ its artifact names: [`intent/README.md`](intent/README.md).
 
 Nothing moves to the next milestone while a finding, a doubt or an offer from the current one is
 still open.
+
+## Branches and merges
+
+- **One issue, one branch,** named `<issue>-<slug>`: the issue number, then a few lowercase words
+  joined by hyphens, such as `128-branching-strategy`. The change's intent folder takes the same
+  name, `intent/128-branching-strategy/`. Branches older than this rule (`text-model`,
+  `ci/112-template-drift`) keep their names in history.
+- **Short-lived:** a branch lives until its pull request merges, and GitHub deletes it then (the
+  repository's "Automatically delete head branches" setting). When a pull request closes without
+  merging, delete its branch by hand.
+- **Dependabot** names its own branches `dependabot/<ecosystem>/<dependency>`. They live and go the
+  same way.
+- **Throwaway branches,** such as one that fails on purpose to prove a CI check, use the same
+  naming, open as a draft pull request, never merge, and are deleted once they've shown what they
+  were for.
+- **Keep up with `main` by rebasing,** never by merging `main` in: the ruleset requires the branch
+  to be up to date and history to be linear. Then force-push with `--force-with-lease`, and only to
+  your own branch:
+  ```bash
+  git fetch origin && git rebase origin/main && git push --force-with-lease
+  ```
+- **Review fixes are new commits** with the subject "Fix the review of …", not amended into or
+  squashed with earlier ones, so a reviewer sees what changed and `main` keeps the record.
+- **Unchecked:** GitHub restricts branch names only for organizations on an Enterprise plan, so the
+  naming is a convention that the review checks, not a rule that blocks a push.
+
+**Merging.** Pull requests merge by rebase only. Each commit of the branch lands on `main` as its
+own commit, in order, so each one has to read well on its own (the commit rule under
+[Engineering rules](#engineering-rules)).
+
+**Signatures.** Commits are signed locally (`git config commit.gpgsign true`, with the key added to
+GitHub), the commits an agent makes in your checkout included, so a pull request's commits show as
+Verified. A rebase merge rewrites each commit, and GitHub can't sign the rewrite with your key, so
+the commits on `main` show as unverified. That is accepted (#130): the signed originals stay
+reachable from the pull request (`refs/pull/<n>/head`), and the ruleset doesn't require signatures,
+since requiring them would reject the rebase merges. The alternatives were ruled out:
+
+| Option | Why not |
+|--------|---------|
+| Squash merge | Signed by GitHub, but one commit per pull request loses the history and the review-fix commits |
+| Merge commits | Signed by GitHub, but history stops being linear |
+| Fast-forward pushed by hand | Keeps the signed commits, but needs a ruleset bypass that lets any push reach `main`, an agent's mistake included |
+
+**Releases** are tags on `main` (`vX.Y.Z`). Whether a patch to an older release needs a release
+branch is decided with #29, before the first publish.
 
 The ruleset that protects `main` is enforced in the repository's settings. A copy is kept in
 [`.github/rulesets/protect-main.json`](.github/rulesets/protect-main.json), in the shape the
