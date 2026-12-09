@@ -8,8 +8,13 @@ on:
     paths: ["spikes/**", "spec/**", ".github/workflows/toolchain-checks.yml"]
   pull_request:
     branches: [main]
+  # Nightly, everything on every OS: a new stable Rust or a runner image change shows up without
+  # waiting for a pull request to touch these paths (#98). Also runnable by hand.
+  schedule:
+    - cron: "47 3 * * *" # half an hour after Rust, so two failures add to one issue
+  workflow_dispatch:
 
-# Read-only: no job here writes to the repository or calls a write API (#102).
+# Read-only (#102). Only the result job writes, to report a failed nightly run as an issue (#98).
 permissions:
   contents: read
 
@@ -22,13 +27,15 @@ concurrency:
 
 jobs:
   # Pull requests always run this workflow, so branch protection can require its result; the
-  # jobs below run only when the PR touches what they check. Pushes to main check everything.
+  # checks below run only as far as the PR touches what they check (#121): `full` for spikes/ or
+  # this workflow, `spec` for spec/ alone (only Check 1 reads it), `none` otherwise. Pushes to main,
+  # the nightly run and manual runs check everything.
   changes:
     name: changes
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      relevant: ${{ steps.diff.outputs.relevant }}
+      scope: ${{ steps.diff.outputs.scope }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,22 +43,24 @@ jobs:
       - id: diff
         run: |
           if [ "${{ github.event_name }}" != "pull_request" ]; then
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
+            echo "scope=full" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           # A PR checks out its merge commit: its first parent is the base branch. Listed apart
           # from the match, so a failing diff fails this step instead of skipping every job.
           files=$(git diff --name-only HEAD^1 HEAD)
-          if grep -qE '^(spikes/|spec/|\.github/workflows/toolchain-checks\.yml$)' <<<"$files"; then
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
+          if grep -qE '^(spikes/|\.github/workflows/toolchain-checks\.yml$)' <<<"$files"; then
+            echo "scope=full" >> "$GITHUB_OUTPUT"
+          elif grep -qE '^spec/' <<<"$files"; then
+            echo "scope=spec" >> "$GITHUB_OUTPUT"
           else
-            echo "relevant=false" >> "$GITHUB_OUTPUT"
+            echo "scope=none" >> "$GITHUB_OUTPUT"
           fi
 
   checks:
     name: ${{ matrix.os }}
     needs: changes
-    if: needs.changes.outputs.relevant == 'true'
+    if: needs.changes.outputs.scope != 'none'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
@@ -63,6 +72,8 @@ jobs:
       run:
         shell: bash
         working-directory: spikes
+    env:
+      FULL: ${{ needs.changes.outputs.scope == 'full' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -71,35 +82,64 @@ jobs:
           toolchain: stable
           targets: wasm32-unknown-unknown
 
+      # Caches are saved from main only (#121): a pull request's cache serves only that pull
+      # request, and each one's ~500 MB would crowd main's out of the repository's 10 GB.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: spikes
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: env.FULL == 'true'
         with:
           node-version: 22
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: env.FULL == 'true'
+        with:
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
 
+      # Checks 1 and 2 compare output, not code size, so they build without the release profile's
+      # fat LTO: with it, every run spent about two minutes relinking Typst even with every
+      # dependency cached (#121). Check 3 keeps the profile; it reports the WASM size the README
+      # records for an LTO build.
       - name: "Check 1: comrak reproduces the parse suite's positions"
+        env: &no-lto
+          CARGO_PROFILE_RELEASE_LTO: "false"
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
         run: cargo run --release -p comrak-positions
 
       - name: "Check 2: Typst gives byte-identical, sandboxed PDFs"
+        if: env.FULL == 'true'
+        env: *no-lto
         run: bash typst-determinism/verify.sh
 
       - name: "Check 3: one core builds and runs in Node, Python and WASM"
+        if: env.FULL == 'true'
         run: bash bindings/verify.sh
 
   # The one check branch protection requires: it fails if any job above failed or was cancelled,
-  # and passes when they ran green or were skipped as irrelevant.
+  # and passes when they ran green or were skipped as irrelevant. A failed nightly run is reported
+  # as an issue (#98).
   result:
     name: Toolchain result
     if: always()
     needs: [changes, checks]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    env:
+      FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.FAILED == 'true' && github.event_name == 'schedule'
+      - if: env.FAILED == 'true' && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/report-nightly-failure.sh
       - run: |
-          if [ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" = "true" ]; then
+          if [ "$FAILED" = "true" ]; then
             exit 1
           fi

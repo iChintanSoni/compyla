@@ -2,8 +2,10 @@
 
 Three checks that had to pass before Phase B starts (docs/roadmap.md). Each one guards an architecture
 decision; a failure would have reopened it. All three pass. Each check is a small crate in this
-workspace, plus a script that builds it and verifies the result. CI runs them on every change
-(`.github/workflows/toolchain-checks.yml`).
+workspace, plus a script that builds it and verifies the result. CI runs all three nightly and on
+every change to `spikes/`, and Check 1 alone on a change to `spec/`, the only one that reads it
+(`.github/workflows/toolchain-checks.yml`). CI builds Checks 1 and 2 without the release profile's
+fat LTO, which their results don't depend on.
 
 ```bash
 cd spikes
