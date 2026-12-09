@@ -138,22 +138,25 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
+      actions: read
       contents: read
       issues: write
-    env:
-      FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
     steps:
-      # Only the script, and without keeping the token in .git/config.
+      # Only the scripts, and without keeping the token in .git/config.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: env.FAILED == 'true' && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event_name)
         with:
           persist-credentials: false
           sparse-checkout: .github/scripts
-      - if: env.FAILED == 'true' && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event_name)
+      # The `needs` verdict misses a cancelled matrix leg, so the run's jobs are listed too (#146).
+      - id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEEDS_FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+          RESULT_JOB_NAME: Toolchain result
+        run: bash .github/scripts/check-jobs.sh
+      - if: steps.gate.outputs.failed == 'true' && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event_name)
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash .github/scripts/report-nightly-failure.sh
-      - run: |
-          if [ "$FAILED" = "true" ]; then
-            exit 1
-          fi
+      - if: steps.gate.outputs.failed == 'true'
+        run: exit 1
