@@ -24,9 +24,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The floor is Node 22.19 (engines in package.json): pnpm 11 needs 22.13, and undici 8,
-        # which jsdom pulls into the tests, needs 22.19.
-        node-version: [22, 24]
+        # Node 26, the current LTS and the floor in package.json's engines (#136). The matrix
+        # names the check `test (26)`, which the main ruleset requires.
+        node-version: [26]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
