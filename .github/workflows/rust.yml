@@ -173,7 +173,7 @@ jobs:
       # its committed widths included, run on wasm32 under Node's WASI.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
       - run: cargo test -p compyla-fonts --target wasm32-wasip1
         env:
           CARGO_TARGET_WASM32_WASIP1_RUNNER: node ${{ github.workspace }}/.github/scripts/wasi-run.mjs

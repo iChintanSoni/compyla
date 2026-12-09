@@ -48,7 +48,7 @@ cargo run -p compyla-cli -- template inspect some.potx
 ```
 
 Narrower runs: `crates/CLAUDE.md`. One suite or one fixture: the `conformance-fixtures` skill.
-Prototype (Node ≥ 22.19, pnpm 11): `pnpm install`, `pnpm build`, `pnpm test`, `pnpm typecheck`.
+Prototype (Node ≥ 26, pnpm 11): `pnpm install`, `pnpm build`, `pnpm test`, `pnpm typecheck`.
 
 ## Conventions
 
@@ -77,7 +77,7 @@ Prototype (Node ≥ 22.19, pnpm 11): `pnpm install`, `pnpm build`, `pnpm test`, 
   Nothing moves to the next milestone while one is still open.
 - **`main` is protected by a ruleset:** changes arrive only through pull requests, merged by rebase
   (the only method allowed), so history stays linear. Review threads must be resolved, and
-  `Rust result`, `Toolchain result`, `test (22)` and `test (24)` must pass. The branch must be up
+  `Rust result`, `Toolchain result` and `test (26)` must pass. The branch must be up
   to date with `main`, so rebase it when `main` has moved.
 - **Commits:** an imperative subject of at most 72 characters; the body says what changed and why.
 - **Real viewers:** output that changes must open in PowerPoint, Excel or Word with no repair
