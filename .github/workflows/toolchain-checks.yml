@@ -14,7 +14,8 @@ on:
     - cron: "47 3 * * *" # half an hour after Rust, so two failures add to one issue
   workflow_dispatch:
 
-# Read-only (#102). Only the result job writes, to report a failed nightly run as an issue (#98).
+# Read-only (#102). Only the result job writes: it reports a failed nightly or manual run as an
+# issue (#98).
 permissions:
   contents: read
 
@@ -119,8 +120,8 @@ jobs:
         run: bash bindings/verify.sh
 
   # The one check branch protection requires: it fails if any job above failed or was cancelled,
-  # and passes when they ran green or were skipped as irrelevant. A failed nightly run is reported
-  # as an issue (#98).
+  # and passes when they ran green or were skipped as irrelevant. A failed nightly or manual run is
+  # reported as an issue (#98).
   result:
     name: Toolchain result
     if: always()
@@ -134,8 +135,8 @@ jobs:
       FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: env.FAILED == 'true' && github.event_name == 'schedule'
-      - if: env.FAILED == 'true' && github.event_name == 'schedule'
+        if: env.FAILED == 'true' && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event_name)
+      - if: env.FAILED == 'true' && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event_name)
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash .github/scripts/report-nightly-failure.sh
