@@ -27,7 +27,7 @@ make verify    # lint, deny, test, spec, oracle, in that order; ends with "verif
 |--------|------|----------------|
 | `make build` | `cargo build --workspace` | `Finished` with no warnings |
 | `make lint` | `cargo fmt --all --check`, then clippy with `-D warnings` | no diff, zero warnings (`dbg!` and `todo!` are warnings) |
-| `make deny` | `cargo deny check` by `deny.toml` (needs `cargo install cargo-deny --locked`) | `advisories ok, bans ok, licenses ok, sources ok` |
+| `make deny` | `cargo deny check` by `deny.toml` (needs `cargo install cargo-deny --version 0.22.2 --locked`) | `advisories ok, bans ok, licenses ok, sources ok` |
 | `make test` | `cargo test --workspace` (the render suite needs `uv` on PATH) | every `test result: ok`; never skip or delete a failing test |
 | `make spec` | `node spec/tools/check.mjs --schemas` | no errors |
 | `make oracle` | `node spec/tools/oracle.mjs` (needs `pnpm install && pnpm build`, and `uv`) | no mismatches |

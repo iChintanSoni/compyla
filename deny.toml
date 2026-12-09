@@ -21,8 +21,9 @@ ignore = [
 
 [licenses]
 # Compyla is MIT and is published to crates.io, npm and PyPI (#29), so every licence here is
-# permissive and asks no more of a distributor than an MIT notice does. The font Compyla bundles
-# (OFL) is a file, not a crate, and isn't checked here.
+# permissive: a distributor keeps the notices (and, for Apache-2.0, any NOTICE file) and owes
+# nothing more. Only crate licences are checked: the OFL font in compyla-fonts is a file inside
+# the crate, and its licence metadata is #134.
 allow = [
   "0BSD",
   "Apache-2.0",

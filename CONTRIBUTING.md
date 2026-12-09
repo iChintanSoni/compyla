@@ -49,7 +49,7 @@ its artifact names: [`intent/README.md`](intent/README.md).
    make verify    # cargo fmt --check, clippy -D warnings, cargo deny check, cargo test, check.mjs --schemas, oracle.mjs
    ```
    The render suite needs `uv`; the oracle needs the prototype built (`pnpm install && pnpm build`);
-   `cargo deny` needs `cargo install cargo-deny --locked`.
+   `cargo deny` needs `cargo install cargo-deny --version 0.22.2 --locked`.
 6. **Check output in real viewers** when it changes: open it in PowerPoint, Excel or Word, with no
    repair prompt and a clean accessibility check.
 7. **Open a pull request** that closes the issue, and fill in its checklist.
