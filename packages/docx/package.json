@@ -34,12 +34,12 @@
     "@compyla/ooxml": "workspace:*",
     "docx": "^9.7.1",
     "fast-xml-parser": "^5.12.1",
-    "image-size": "^2.0.3",
-    "jszip": "^3.10.1"
+    "image-size": "^2.3.0",
+    "jszip": "^3.10.2"
   },
   "devDependencies": {
     "@types/node": "^26.0.0",
-    "typescript": "^5.7.0",
-    "vitest": "^4.1.11"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }

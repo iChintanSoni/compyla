@@ -8,8 +8,8 @@ exclude = ["spikes"]
 [workspace.package]
 version = "0.0.0"
 edition = "2024"
-# MSRV policy: the oldest stable Rust we support, raised only deliberately. 1.89 is comrak 0.59's
-# own minimum; CI checks it.
+# MSRV policy: the oldest stable Rust we support, raised only deliberately. 1.89 is comrak's own
+# minimum (1.4); CI checks it.
 rust-version = "1.89"
 license = "MIT"
 repository = "https://github.com/iChintanSoni/compyla"
@@ -29,11 +29,11 @@ quick-xml = "0.42"
 rustybuzz = "0.20.1"
 ttf-parser = "0.25.1"
 unicode-bidi = "0.3.18"
-unicode-script = "0.5.8"
+unicode-script = "0.5.9"
 # Line breaks (UAX #14) and grapheme clusters (UAX #29), as the pinned typst finds them (D14).
 icu_segmenter = { version = "2.4.0", default-features = false, features = ["compiled_data"] }
-comrak = { version = "0.59", default-features = false }
-saphyr-parser = "0.3"
+comrak = { version = "1.4", default-features = false }
+saphyr-parser = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 

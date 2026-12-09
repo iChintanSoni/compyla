@@ -25,7 +25,7 @@ pptx = ["dep:compyla-pptx"]
 xlsx = ["dep:compyla-xlsx"]
 
 [dev-dependencies]
-jsonschema = { version = "0.60", default-features = false }
+jsonschema = { version = "0.65", default-features = false }
 zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [lints]

@@ -155,7 +155,7 @@ if (process.argv.includes("--schemas")) {
   const work = mkdtempSync(join(tmpdir(), "compyla-spec-"));
   const run = (args) => {
     try {
-      execFileSync("uvx", ["--from", "check-jsonschema==0.39.0", "check-jsonschema", ...args], { stdio: "pipe" });
+      execFileSync("uvx", ["--from", "check-jsonschema==0.40.0", "check-jsonschema", ...args], { stdio: "pipe" });
     } catch (error) {
       problem("schemas", `check-jsonschema ${args.join(" ")}\n${error.stdout ?? ""}${error.stderr ?? ""}`);
     }

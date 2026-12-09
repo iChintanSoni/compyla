@@ -33,7 +33,7 @@ Write every output under a new directory from `mktemp -d`, never inside the repo
 5. **Look inside a rendered file** when the change affects output:
 
    ```bash
-   uv run --no-project --with lxml==6.0.2 --with pypdf==6.1.1 python -I spec/tools/render_check.py project <format> <tmp>/out.<ext>
+   uv run --no-project --with lxml==6.2.1 --with pypdf==7.3.1 python -I spec/tools/render_check.py project <format> <tmp>/out.<ext>
    ```
 
 6. **Run the suite the change belongs to**, for example

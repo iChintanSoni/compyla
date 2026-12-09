@@ -21,7 +21,7 @@ echo "ok   separate processes produced identical PDFs (sha256 $first)"
 
 # The hostile document text must appear literally (it was data, not markup), and the document must
 # have real structure: an outline with both headings and the expected metadata.
-uv run -q --no-project --isolated --with pypdf==6.1.1 python -I - "$OUT/first.pdf" <<'PY'
+uv run -q --no-project --isolated --with pypdf==7.3.1 python -I - "$OUT/first.pdf" <<'PY'
 import sys
 from pypdf import PdfReader
 reader = PdfReader(sys.argv[1])

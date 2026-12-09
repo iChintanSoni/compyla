@@ -7,7 +7,7 @@ with a fixture's expected output.
     render_check.py check   <format> <expected.json> <file>  compare; exit 1 on mismatch
 
 Run through uv, which supplies the pinned dependencies:
-    uv run --no-project --with lxml==6.0.2 --with pypdf==6.1.1 python -I spec/tools/render_check.py ...
+    uv run --no-project --with lxml==6.2.1 --with pypdf==7.3.1 python -I spec/tools/render_check.py ...
 """
 
 import json
