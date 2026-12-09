@@ -75,8 +75,15 @@ jobs:
       run:
         shell: bash
         working-directory: spikes
+    # Checks 1 and 2 compare output, not code size, so they build without the release profile's
+    # fat LTO: with it, every run spent about two minutes relinking Typst even with every
+    # dependency cached (#121). Set for the whole job, not per step, because rust-cache hashes the
+    # job's CARGO* variables into its key: a cache built with other settings is then a miss and
+    # gets replaced, not restored as a "full match" that is never saved again.
     env:
       FULL: ${{ needs.changes.outputs.scope == 'full' }}
+      CARGO_PROFILE_RELEASE_LTO: "false"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -103,23 +110,20 @@ jobs:
         with:
           save-cache: ${{ github.ref == 'refs/heads/main' }}
 
-      # Checks 1 and 2 compare output, not code size, so they build without the release profile's
-      # fat LTO: with it, every run spent about two minutes relinking Typst even with every
-      # dependency cached (#121). Check 3 keeps the profile; it reports the WASM size the README
-      # records for an LTO build.
       - name: "Check 1: comrak reproduces the parse suite's positions"
-        env: &no-lto
-          CARGO_PROFILE_RELEASE_LTO: "false"
-          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
         run: cargo run --release -p comrak-positions
 
       - name: "Check 2: Typst gives byte-identical, sandboxed PDFs"
         if: env.FULL == 'true'
-        env: *no-lto
         run: bash typst-determinism/verify.sh
 
+      # Check 3 builds with the profile's own values (spikes/Cargo.toml): it reports the WASM size
+      # the README records for an LTO build.
       - name: "Check 3: one core builds and runs in Node, Python and WASM"
         if: env.FULL == 'true'
+        env:
+          CARGO_PROFILE_RELEASE_LTO: "true"
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "1"
         run: bash bindings/verify.sh
 
   # The one check branch protection requires: it fails if any job above failed or was cancelled,
