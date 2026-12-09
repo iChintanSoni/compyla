@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
 
+# Read-only: no job here writes to the repository or calls a write API (#102).
+permissions:
+  contents: read
+
 # A push to a pull request cancels the PR's older run (#64). Every other run has a group of its own:
 # a group keeps one pending run by default (`queue: max` can't go with `cancel-in-progress: true`),
 # so runs on main sharing one could still be cancelled.
@@ -16,17 +20,18 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         # pnpm 11 (packageManager in package.json) requires Node 22.13 or later.
         node-version: [22, 24]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node-version }}
           cache: pnpm
@@ -43,7 +48,7 @@ jobs:
       - name: Test
         run: pnpm test
 
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Spec artifacts (registry, fixtures, schemas)
         run: node spec/tools/check.mjs --schemas

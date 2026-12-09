@@ -9,6 +9,10 @@ on:
   pull_request:
     branches: [main]
 
+# Read-only: no job here writes to the repository or calls a write API (#102).
+permissions:
+  contents: read
+
 # A push to a pull request cancels the PR's older run (#64). Every other run has a group of its own:
 # a group keeps one pending run by default (`queue: max` can't go with `cancel-in-progress: true`),
 # so runs on main sharing one could still be cancelled.
@@ -22,10 +26,11 @@ jobs:
   changes:
     name: changes
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     outputs:
       relevant: ${{ steps.diff.outputs.relevant }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
       - id: diff
@@ -48,6 +53,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.relevant == 'true'
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -58,21 +64,22 @@ jobs:
         shell: bash
         working-directory: spikes
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
+          toolchain: stable
           targets: wasm32-unknown-unknown
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: spikes
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
-      - uses: astral-sh/setup-uv@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: "Check 1: comrak reproduces the parse suite's positions"
         run: cargo run --release -p comrak-positions
@@ -90,6 +97,7 @@ jobs:
     if: always()
     needs: [changes, checks]
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - run: |
           if [ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" = "true" ]; then
