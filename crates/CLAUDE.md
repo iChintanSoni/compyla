@@ -66,9 +66,9 @@ root `CLAUDE.md`.
 cargo test -p compyla --test hostile                  # resource/limit regressions
 cargo test -p compyla-xlsx --test render
 cargo test -p compyla-core <test_name>                # unit tests live next to the code
+# measurement and the exports' smoke tests on wasm32, under Node's WASI
 CARGO_TARGET_WASM32_WASIP1_RUNNER="node $PWD/.github/scripts/wasi-run.mjs" \
-  cargo test -p compyla-fonts -p compyla-wasm --target wasm32-wasip1   # measurement and the
-                                                      # exports' smoke tests on wasm32, under Node's WASI
+  cargo test -p compyla-fonts -p compyla-wasm --target wasm32-wasip1
 cargo +1.89 check --workspace --all-targets           # the MSRV check (rustup toolchain install 1.89)
 cargo build --release -p compyla-wasm --target wasm32-unknown-unknown   # core-only WASM build
 ```

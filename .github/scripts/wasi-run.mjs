@@ -1,8 +1,9 @@
 // Runs a wasm32-wasip1 binary, such as a test binary, under Node's WASI, so a crate's tests run on
-// wasm32 as they do natively (compyla-fonts: measurement is the same in every host, §13):
+// wasm32 as they do natively (compyla-fonts: measurement is the same in every host, §13;
+// compyla-wasm: a smoke call through each export, #114):
 //
 //   CARGO_TARGET_WASM32_WASIP1_RUNNER="node $PWD/.github/scripts/wasi-run.mjs" \
-//     cargo test -p compyla-fonts --target wasm32-wasip1
+//     cargo test -p compyla-fonts -p compyla-wasm --target wasm32-wasip1
 //
 // The binary gets its arguments and environment, and no filesystem.
 import { readFile } from "node:fs/promises";
