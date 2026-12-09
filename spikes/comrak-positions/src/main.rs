@@ -442,7 +442,7 @@ impl Walker<'_> {
                 Item::Run { start, end } => {
                     let by_label = self.links.by_label.clone();
                     let callback = Arc::new(move |r: BrokenLinkReference| {
-                        by_label.get(r.normalized).map(|url| ResolvedReference { url: url.clone(), title: String::new() })
+                        by_label.get(r.normalized).map(|url| ResolvedReference::new(url.clone(), String::new()))
                     });
                     let arena = Arena::new();
                     let root = parse_document(&arena, &self.pre.lines[start..end].join("\n"), &options(Some(callback)));
@@ -530,7 +530,7 @@ impl Walker<'_> {
                     self.block(child);
                 }
             }
-            NodeValue::ThematicBreak => self.push("break", node),
+            NodeValue::ThematicBreak(_) => self.push("break", node),
             NodeValue::HtmlBlock(html) => {
                 let literal = html.literal.trim();
                 if is_marker(literal) {

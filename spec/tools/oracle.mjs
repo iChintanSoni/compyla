@@ -164,7 +164,7 @@ async function renderDifferences(name, input, kase, fixture, expected) {
   writeFileSync(file, first.buffer);
   const check = spawnSync(
     "uv",
-    ["run", "-q", "--no-project", "--with", "lxml==6.0.2", "--with", "pypdf==6.1.1", "python", "-I", join(root, "spec/tools/render_check.py"),
+    ["run", "-q", "--no-project", "--with", "lxml==6.2.1", "--with", "pypdf==7.3.1", "python", "-I", join(root, "spec/tools/render_check.py"),
       "check", kase.format, join(fixture, "expected.json"), file],
     { encoding: "utf8" },
   );

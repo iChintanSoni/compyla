@@ -72,8 +72,8 @@ cache (`--lockfile`), not from the fixture's `fonts`.
 To print the projection the render suite compares, or to check it against a fixture:
 
 ```bash
-uv run --no-project --with lxml==6.0.2 --with pypdf==6.1.1 python -I spec/tools/render_check.py project pptx /tmp/out.pptx
-uv run --no-project --with lxml==6.0.2 --with pypdf==6.1.1 python -I spec/tools/render_check.py check pptx <expected.json> /tmp/out.pptx
+uv run --no-project --with lxml==6.2.1 --with pypdf==7.3.1 python -I spec/tools/render_check.py project pptx /tmp/out.pptx
+uv run --no-project --with lxml==6.2.1 --with pypdf==7.3.1 python -I spec/tools/render_check.py check pptx <expected.json> /tmp/out.pptx
 ```
 
 ## A failing fixture

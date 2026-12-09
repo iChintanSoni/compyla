@@ -28,11 +28,11 @@
   },
   "dependencies": {
     "@compyla/sdk": "workspace:*",
-    "commander": "^13.0.0"
+    "commander": "^15.1.0"
   },
   "devDependencies": {
     "@types/node": "^26.0.0",
-    "typescript": "^5.7.0",
-    "vitest": "^4.1.11"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }

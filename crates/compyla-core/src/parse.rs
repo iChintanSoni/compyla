@@ -387,10 +387,9 @@ impl Builder<'_> {
                 Item::Run { start, end } => {
                     let by_label = self.links.by_label.clone();
                     let callback = Arc::new(move |r: BrokenLinkReference| {
-                        by_label.get(r.normalized).map(|url| ResolvedReference {
-                            url: url.clone(),
-                            title: String::new(),
-                        })
+                        by_label
+                            .get(r.normalized)
+                            .map(|url| ResolvedReference::new(url.clone(), String::new()))
                     });
                     let arena = Arena::new();
                     let root = parse_document(
@@ -576,7 +575,7 @@ impl Builder<'_> {
                     position: Some(position),
                 })));
             }
-            NodeValue::ThematicBreak => out.push(Element::Block(Block::Break(ir::Break {
+            NodeValue::ThematicBreak(_) => out.push(Element::Block(Block::Break(ir::Break {
                 position: Some(position),
             }))),
             NodeValue::HtmlBlock(html) => {
@@ -705,7 +704,7 @@ impl Builder<'_> {
                     code: true,
                     ..marks.clone()
                 }),
-                NodeValue::Strong => self.collect_inlines(
+                NodeValue::Strong(_) => self.collect_inlines(
                     child,
                     &Run {
                         bold: true,
@@ -713,7 +712,7 @@ impl Builder<'_> {
                     },
                     out,
                 ),
-                NodeValue::Emph => self.collect_inlines(
+                NodeValue::Emph(_) => self.collect_inlines(
                     child,
                     &Run {
                         italic: true,
@@ -721,7 +720,7 @@ impl Builder<'_> {
                     },
                     out,
                 ),
-                NodeValue::Strikethrough => self.collect_inlines(
+                NodeValue::Strikethrough(_) => self.collect_inlines(
                     child,
                     &Run {
                         strike: true,

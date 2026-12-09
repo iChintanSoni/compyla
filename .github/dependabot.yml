@@ -1,11 +1,10 @@
 # Weekly updates: cargo's minor and patch bumps arrive as one PR, and all action bumps as another.
-# npm gets security updates only (below). The spikes/ workspace isn't listed on purpose: it records
-# the Phase A toolchain checks at the versions decided then, and the main workspace's own tests
-# cover the versions in use.
+# npm gets security updates only (below). The spikes/ workspace moves with the main one (#137), so
+# the Phase A toolchain checks keep running against current versions.
 version: 2
 updates:
   - package-ecosystem: cargo
-    directory: /
+    directories: ["/", "/spikes"]
     schedule:
       interval: weekly
       day: monday
