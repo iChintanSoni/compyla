@@ -67,7 +67,8 @@ cargo test -p compyla --test hostile                  # resource/limit regressio
 cargo test -p compyla-xlsx --test render
 cargo test -p compyla-core <test_name>                # unit tests live next to the code
 CARGO_TARGET_WASM32_WASIP1_RUNNER="node $PWD/.github/scripts/wasi-run.mjs" \
-  cargo test -p compyla-fonts --target wasm32-wasip1   # measurement on wasm32, under Node's WASI
-cargo +1.89 check --workspace --lib --bins            # the MSRV check (rustup toolchain install 1.89)
+  cargo test -p compyla-fonts -p compyla-wasm --target wasm32-wasip1   # measurement and the
+                                                      # exports' smoke tests on wasm32, under Node's WASI
+cargo +1.89 check --workspace --all-targets           # the MSRV check (rustup toolchain install 1.89)
 cargo build --release -p compyla-wasm --target wasm32-unknown-unknown   # core-only WASM build
 ```
