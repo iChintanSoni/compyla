@@ -46,7 +46,9 @@ the script with what it generates:
   `python3 -I spec/tools/make_templates.py`, which regenerates every one of them at once;
 - `house.potx`: `python3 -I crates/compyla-pptx/house/make_house.py`.
 
-A hook refuses direct writes to these files.
+A hook refuses direct writes to these files. `make spec` and CI run
+`python3 -I spec/tools/check_templates.py`, which regenerates both into a temporary directory and
+fails on any byte difference, or on a package or font no generator writes.
 
 ## Running
 

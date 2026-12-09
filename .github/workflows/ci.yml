@@ -54,5 +54,9 @@ jobs:
       - name: Spec artifacts (registry, fixtures, schemas)
         run: node spec/tools/check.mjs --schemas
 
+      # Every committed template package must be what its generating script writes (#112).
+      - name: Template packages against their generators
+        run: python3 -I spec/tools/check_templates.py
+
       - name: Spec conformance against the prototype oracle
         run: node spec/tools/oracle.mjs

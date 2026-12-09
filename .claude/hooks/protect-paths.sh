@@ -5,8 +5,9 @@
 #   packages/           asks: the TypeScript prototype is frozen as the conformance oracle
 #
 # It reads the tool call as JSON on stdin and answers with a permission decision. It sees only the
-# file tools: a shell command that writes to these paths is not checked here, and review is the
-# backstop (REVIEW.md).
+# file tools: a shell command that writes to these paths is not checked here. For that,
+# spec/tools/check_templates.py (`make spec` and CI) catches a package that differs from its
+# generator (#112).
 set -u
 
 input=$(cat)
