@@ -30,11 +30,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Every committed template package must be what its generating script writes (#112). It
-      # needs only Python, so it runs first.
-      - name: Template packages against their generators
-        run: python3 -I spec/tools/check_templates.py
-
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -56,8 +51,10 @@ jobs:
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
-      - name: Spec artifacts (registry, fixtures, schemas)
-        run: node spec/tools/check.mjs --schemas
+      # The make targets, so CI and `make verify` run the same commands (#114): the registry,
+      # fixtures and schemas, then the template packages against their generators (#112).
+      - name: Spec artifacts and template packages
+        run: make spec
 
       - name: Spec conformance against the prototype oracle
-        run: node spec/tools/oracle.mjs
+        run: make oracle

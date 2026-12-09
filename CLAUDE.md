@@ -20,13 +20,14 @@ Current phase and open work: `docs/roadmap.md`; every open item is a GitHub issu
 A change is done when all of this passes, and the report of the work pastes the output:
 
 ```bash
-make verify    # lint, deny, test, spec, oracle, in that order; ends with "verify: ok"
+make verify    # lint, fuzz, deny, test, spec, oracle, in that order; ends with "verify: ok"
 ```
 
 | Target | Runs | Healthy output |
 |--------|------|----------------|
 | `make build` | `cargo build --workspace` | `Finished` with no warnings |
 | `make lint` | `cargo fmt --all --check`, then clippy with `-D warnings` | no diff, zero warnings (`dbg!` and `todo!` are warnings) |
+| `make fuzz` | fmt check and clippy on `crates/compyla-fonts/fuzz`, outside the workspace, `--locked` | no diff, zero warnings |
 | `make deny` | `cargo deny check` by `deny.toml` (needs `cargo install cargo-deny --version 0.22.2 --locked`) | `advisories ok, bans ok, licenses ok, sources ok` |
 | `make test` | `cargo test --workspace` (the render suite needs `uv` on PATH) | every `test result: ok`; never skip or delete a failing test |
 | `make spec` | `node spec/tools/check.mjs --schemas`, then `spec/tools/check_templates.py` | no errors, then `templates: N generated files match` |

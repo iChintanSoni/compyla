@@ -70,3 +70,43 @@ pub fn lint_ir(json: &str, format: &str, strict: bool) -> String {
 fn error(code: &str, message: &str) -> String {
     serde_json::json!({ "error": { "code": code, "message": message } }).to_string()
 }
+
+/// A smoke call through each export. CI runs these on wasm32-wasip1 under Node's WASI (#114), so a
+/// trap in the core compiled to wasm32 fails the build rather than a browser.
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_returns_ir() {
+        let out: serde_json::Value = serde_json::from_str(&parse("# Title\n\nText.\n")).unwrap();
+        assert!(out["ir"].is_object(), "{out}");
+    }
+
+    #[test]
+    fn lint_reports_a_heading_skip() {
+        let out: serde_json::Value =
+            serde_json::from_str(&lint("# Title\n\n### Skipped\n", "docx", false)).unwrap();
+        let codes: Vec<&str> = out["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|d| d["code"].as_str())
+            .collect();
+        assert!(codes.contains(&"heading_skip"), "{out}");
+    }
+
+    #[test]
+    fn lint_refuses_an_unknown_format() {
+        let out: serde_json::Value = serde_json::from_str(&lint("x", "odt", false)).unwrap();
+        assert_eq!(out["error"]["code"], "format_unknown");
+    }
+
+    #[test]
+    fn lint_ir_reads_what_parse_writes() {
+        let parsed: serde_json::Value = serde_json::from_str(&parse("# Title\n")).unwrap();
+        let out: serde_json::Value =
+            serde_json::from_str(&lint_ir(&parsed["ir"].to_string(), "pptx", false)).unwrap();
+        assert!(out["diagnostics"].is_array(), "{out}");
+    }
+}

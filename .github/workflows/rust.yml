@@ -4,7 +4,7 @@ name: Rust
 on:
   push:
     branches: [main]
-    paths: ["crates/**", "hosts/**", "spec/**", "Cargo.toml", "Cargo.lock", "deny.toml", ".github/workflows/rust.yml", ".github/scripts/wasi-run.mjs"]
+    paths: ["crates/**", "hosts/**", "spec/**", "Cargo.toml", "Cargo.lock", "deny.toml", "Makefile", ".github/workflows/rust.yml", ".github/scripts/wasi-run.mjs"]
   pull_request:
     branches: [main]
   # Nightly, everything on every OS: a new stable Rust or a runner image change shows up without
@@ -51,14 +51,16 @@ jobs:
           # A PR checks out its merge commit: its first parent is the base branch. Listed apart
           # from the match, so a failing diff fails this step instead of skipping every job.
           files=$(git diff --name-only HEAD^1 HEAD)
-          if grep -qE '^(crates/|hosts/|spec/|Cargo\.toml$|Cargo\.lock$|deny\.toml$|\.github/workflows/rust\.yml$|\.github/scripts/wasi-run\.mjs$)' <<<"$files"; then
+          if grep -qE '^(crates/|hosts/|spec/|Cargo\.toml$|Cargo\.lock$|deny\.toml$|Makefile$|\.github/workflows/rust\.yml$|\.github/scripts/wasi-run\.mjs$)' <<<"$files"; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
           else
             echo "relevant=false" >> "$GITHUB_OUTPUT"
           fi
 
-  lint:
-    name: fmt and clippy
+  # The fuzz crate is outside the workspace, with its own lockfile (#114): formatted, linted and
+  # built against that lockfile, on stable. Fuzzing itself is #26.
+  fuzz:
+    name: fuzz crate
     needs: changes
     if: needs.changes.outputs.relevant == 'true'
     runs-on: ubuntu-24.04
@@ -71,11 +73,9 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          # rust-cache hashes member manifests, not the virtual root that holds [profile.*] (#121).
-          key: ${{ hashFiles('Cargo.toml') }}
+          workspaces: crates/compyla-fonts/fuzz
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: make fuzz
 
   # Licences, sources, bans and advisories, by deny.toml (#100). The advisory database changes
   # without a commit here, so a new advisory fails the next run, a pull request's or the nightly
@@ -98,6 +98,8 @@ jobs:
           command: check
           arguments: ""
 
+  # fmt, clippy and the tests on every OS, so cfg(windows) and cfg(target_os) code is linted where it
+  # compiles (#114).
   test:
     name: conformance (${{ matrix.os }})
     needs: changes
@@ -113,6 +115,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
           toolchain: stable
+          components: rustfmt, clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           # rust-cache hashes member manifests, not the virtual root that holds [profile.*] (#121).
@@ -122,7 +125,8 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           save-cache: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo test --workspace
+      - run: make lint
+      - run: make test
 
   msrv:
     name: MSRV (1.89)
@@ -147,7 +151,8 @@ jobs:
           # rust-cache hashes member manifests, not the virtual root that holds [profile.*] (#121).
           key: ${{ hashFiles('Cargo.toml') }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo check --workspace --lib --bins
+      # Every target, the tests included, compiles on the MSRV (#114).
+      - run: cargo check --workspace --all-targets
       # Measurement is in every build, WASM included (markdown-spec.md §13, C62).
       - run: cargo check -p compyla-fonts --target wasm32-unknown-unknown
 
@@ -170,11 +175,12 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo build --release -p compyla-wasm --target wasm32-unknown-unknown
       # Measurement gives the same widths on wasm32 as natively (§13, C62): compyla-fonts' tests,
-      # its committed widths included, run on wasm32 under Node's WASI.
+      # its committed widths included, run on wasm32 under Node's WASI. compyla-wasm's smoke tests
+      # call each export there too, so a trap in the core on wasm32 fails here (#114).
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
-      - run: cargo test -p compyla-fonts --target wasm32-wasip1
+      - run: cargo test -p compyla-fonts -p compyla-wasm --target wasm32-wasip1
         env:
           CARGO_TARGET_WASM32_WASIP1_RUNNER: node ${{ github.workspace }}/.github/scripts/wasi-run.mjs
 
@@ -184,7 +190,7 @@ jobs:
   result:
     name: Rust result
     if: always()
-    needs: [changes, lint, deny, test, msrv, wasm]
+    needs: [changes, fuzz, deny, test, msrv, wasm]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

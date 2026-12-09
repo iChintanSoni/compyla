@@ -1,7 +1,8 @@
 # One command per check, each exiting non-zero on failure. `make verify` is what a change must pass
-# before its pull request; CI runs the same checks.
+# before its pull request. CI calls these targets rather than repeating their commands, so the two
+# can't drift apart (#114); deny runs through its action, and the MSRV and wasm jobs are CI's own.
 
-.PHONY: build lint deny test spec oracle verify
+.PHONY: build lint fuzz deny test spec oracle verify
 
 build:
 	cargo build --workspace
@@ -9,6 +10,13 @@ build:
 lint:
 	cargo fmt --all --check
 	cargo clippy --workspace --all-targets -- -D warnings
+
+# The fuzz crate (crates/compyla-fonts/fuzz) is outside the workspace, with its own lockfile: it is
+# formatted and linted here so it can't rot unseen (#114). `--locked` fails on a stale lockfile.
+# Fuzzing itself needs nightly and cargo-fuzz (#26).
+fuzz:
+	cargo fmt --manifest-path crates/compyla-fonts/fuzz/Cargo.toml --check
+	cargo clippy --locked --manifest-path crates/compyla-fonts/fuzz/Cargo.toml -- -D warnings
 
 # Licences, sources, bans and advisories of the Rust dependencies, by deny.toml (#100). Needs
 # `cargo install cargo-deny --version 0.22.2 --locked`, the version CI's pinned action runs.
@@ -28,5 +36,5 @@ spec:
 oracle:
 	node spec/tools/oracle.mjs
 
-verify: lint deny test spec oracle
+verify: lint fuzz deny test spec oracle
 	@echo "verify: ok"
