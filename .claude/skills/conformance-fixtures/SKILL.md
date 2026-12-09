@@ -48,7 +48,9 @@ the script with what it generates:
 
 A hook refuses direct writes to these files. `make spec` and CI run
 `python3 -I spec/tools/check_templates.py`, which regenerates both into a temporary directory and
-fails on any byte difference, or on a package or font no generator writes.
+fails when a committed package differs from what its generator writes (a different zlib's
+DEFLATE streams aside), or when a package or font no generator writes is present or named by a
+`case.json`.
 
 ## Running
 
