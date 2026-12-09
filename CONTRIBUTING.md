@@ -61,6 +61,16 @@ its artifact names: [`intent/README.md`](intent/README.md).
 Nothing moves to the next milestone while a finding, a doubt or an offer from the current one is
 still open.
 
+The ruleset that protects `main` is enforced in the repository's settings. A copy is kept in
+[`.github/rulesets/protect-main.json`](.github/rulesets/protect-main.json), in the format GitHub
+imports, so a change to it shows up in history. After changing the ruleset, export it again in the
+same pull request that needs the change:
+
+```bash
+gh api repos/iChintanSoni/compyla/rulesets/26278520 \
+  --jq '{name,target,enforcement,conditions,bypass_actors,rules}' | jq -S . > .github/rulesets/protect-main.json
+```
+
 ## Engineering rules
 
 - **Determinism:** the same input gives the same bytes on every platform (markdown-spec.md §13).
