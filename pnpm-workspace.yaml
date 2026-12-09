@@ -3,8 +3,8 @@ packages:
 allowBuilds:
   esbuild: true
 # Security fixes for the frozen prototype's transitive dependencies (#78): each pins the patched
-# release inside the range its dependents already allow, so no package.json specifier changes
-# (the lockfile also resolves vitest to 4.1.12 inside ^4.1.11, for @vitest/mocker 4.1.12). Alerts
+# release inside the range its dependents already allow, as no dependent's own range excludes the
+# vulnerable versions yet; drop one once every dependent requires the fix itself. Alerts
 # whose fix needs a major outside that range (glob, unzipper and uuid under exceljs, image-size
 # under pptxgenjs) are dismissed with their reason instead. The prototype is retired in Phase D.
 overrides:

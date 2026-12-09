@@ -1,0 +1,65 @@
+{
+  "ir": {
+    "irVersion": "0.1",
+    "meta": {},
+    "body": [
+      {
+        "type": "list",
+        "ordered": false,
+        "items": [
+          {
+            "children": [
+              {
+                "type": "paragraph",
+                "runs": [
+                  {
+                    "text": "[x]"
+                  },
+                  {
+                    "text": "a",
+                    "italic": true
+                  }
+                ],
+                "position": {
+                  "line": 1,
+                  "column": 3
+                }
+              }
+            ],
+            "checked": null,
+            "position": {
+              "line": 1,
+              "column": 1
+            }
+          },
+          {
+            "children": [
+              {
+                "type": "paragraph",
+                "runs": [
+                  {
+                    "text": "done"
+                  }
+                ],
+                "position": {
+                  "line": 2,
+                  "column": 7
+                }
+              }
+            ],
+            "checked": true,
+            "position": {
+              "line": 2,
+              "column": 1
+            }
+          }
+        ],
+        "position": {
+          "line": 1,
+          "column": 1
+        }
+      }
+    ]
+  },
+  "diagnostics": []
+}

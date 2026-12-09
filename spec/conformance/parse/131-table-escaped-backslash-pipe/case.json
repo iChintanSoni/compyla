@@ -1,0 +1,7 @@
+{
+  "description": "In a table row, a backslash before a backslash escapes it, so the pipe after `\\\\` splits the cell and `raw` keeps both backslashes; `\\|` stays a literal pipe.",
+  "spec": [
+    "§4.6"
+  ],
+  "oracle": "corrected"
+}

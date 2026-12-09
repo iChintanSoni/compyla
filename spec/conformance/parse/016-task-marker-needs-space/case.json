@@ -1,0 +1,7 @@
+{
+  "description": "A task-list marker must be followed by a space, tab or line end: `[x]*a*` is a plain item whose text starts with `[x]`.",
+  "spec": [
+    "§4.3"
+  ],
+  "oracle": "prototype"
+}

@@ -1,0 +1,8 @@
+{
+  "description": "An extended www autolink inside emphasis is found once the trailing delimiter is set aside: the run is italic and linked.",
+  "spec": [
+    "§4.4",
+    "§4.5"
+  ],
+  "oracle": "prototype"
+}

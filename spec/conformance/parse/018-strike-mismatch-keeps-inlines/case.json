@@ -1,0 +1,7 @@
+{
+  "description": "A strikethrough delimiter mismatch stays literal text and doesn't stop the emphasis after it.",
+  "spec": [
+    "§4.4"
+  ],
+  "oracle": "prototype"
+}
