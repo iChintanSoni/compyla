@@ -22,12 +22,13 @@ input=$(cat)
 command -v jq >/dev/null 2>&1 || refuse "jq is not installed (brew install jq, apt install jq), and protected paths can't be checked without it"
 file=$(jq -r '.tool_input.file_path // .tool_input.notebook_path // empty' <<<"$input" 2>/dev/null) ||
   refuse "the tool call couldn't be read as JSON"
-[ -z "$file" ] && exit 0
+[ -n "$file" ] || refuse "the tool call names no file"
 
 # Make the path relative to the repository, also inside an agent worktree.
 # Both sides are resolved first, so `..`, `//`, a trailing slash or a symlinked root can't hide a path.
 resolve_dir() { (cd "$1" 2>/dev/null && pwd -P) || printf '%s' "${1%/}"; }
-root=$(resolve_dir "${CLAUDE_PROJECT_DIR:-$PWD}")
+# Claude Code sets CLAUDE_PROJECT_DIR; without it, the file's own repository is the root.
+root=$(resolve_dir "${CLAUDE_PROJECT_DIR:-$(git -C "$(resolve_dir "$(dirname "$file")")" rev-parse --show-toplevel 2>/dev/null || pwd)}")
 file="$(resolve_dir "$(dirname "$file")")/$(basename "$file")"
 rel="${file#"$root"/}"
 case "$rel" in
