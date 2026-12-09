@@ -196,7 +196,8 @@ def notes_master():
             f'<p:notesStyle>{style}</p:notesStyle></p:notesMaster>')
 
 
-def main():
+def main(out=OUT):
+    """Writes the template to `out`, house.potx beside this script unless a check passes another."""
     n = len(LAYOUTS)
     presentation = (f'{DECL}<p:presentation {NS} saveSubsetFonts="1">'
                     '<p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst>'
@@ -241,7 +242,7 @@ def main():
         # Medium Style 2 - Accent 1, built into every Office application.
         ("ppt/tableStyles.xml", f'{DECL}<a:tblStyleLst xmlns:a="{A}" def="{{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}}"/>'),
     ]
-    with zipfile.ZipFile(OUT, "w") as archive:
+    with zipfile.ZipFile(out, "w") as archive:
         for name, data in entries:
             info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED

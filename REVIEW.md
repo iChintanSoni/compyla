@@ -48,7 +48,8 @@ The change matches what was agreed and how the project works.
   new expectation right.
 - Layering (D8): a host calling `compyla-core` directly, or doing more than argv, I/O and
   presentation.
-- A template package changed without its generating script, or the script without regenerating.
+- A template package changed without its generating script, or the script without regenerating
+  (`make spec` and CI catch the bytes; review checks the script change is intended).
 - Work added to `packages/` (the prototype is frozen) other than what the issue calls for.
 - `CLAUDE.md`, a skill or a doc the change has made untrue.
 

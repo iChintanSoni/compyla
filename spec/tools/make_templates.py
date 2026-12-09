@@ -562,8 +562,9 @@ def xltx(path):
     ])
 
 
-def main():
-    inspect = ROOT / "inspect"
+def main(root=ROOT):
+    """Writes every package under `root`, the conformance directory unless a check passes another."""
+    inspect = root / "inspect"
     pptx(inspect / "101-pptx-layouts/template.potx", main_type="template")
     docx(inspect / "102-docx-styles-page/template.dotx")
     xltx(inspect / "103-xlsx-theme/template.xltx")
@@ -613,36 +614,36 @@ def main():
     # Supplied templates for lint and convert (§8.5, §10.4): a localized layout, bound by name or
     # by type, and house layouts the template lacks; then templates of the wrong kind, and one
     # without a theme or styles.
-    pptx(ROOT / "lint/139-pptx-template-binding/brand.potx", main_type="template")
-    pptx(ROOT / "render/119-pptx-supplied-template/brand.potx", main_type="template")
-    docx(ROOT / "lint/141-pptx-template-of-another-kind/brand.dotx")
-    xltx(ROOT / "lint/142-xlsx-workbook-template/brand.xltx")
-    docx(ROOT / "lint/143-docx-template-without-theme/brand.docx", styles=False, theme_part=False,
+    pptx(root / "lint/139-pptx-template-binding/brand.potx", main_type="template")
+    pptx(root / "render/119-pptx-supplied-template/brand.potx", main_type="template")
+    docx(root / "lint/141-pptx-template-of-another-kind/brand.dotx")
+    xltx(root / "lint/142-xlsx-workbook-template/brand.xltx")
+    docx(root / "lint/143-docx-template-without-theme/brand.docx", styles=False, theme_part=False,
          document_body="", main_type="document")
     # Theme tokens for a workbook (§9.2): fonts any viewer has, and an accent white text doesn't read
     # on, so a striped table takes its dark header instead.
-    pptx(ROOT / "render/120-xlsx-theme-tokens/orange.potx", main_type="template",
+    pptx(root / "render/120-xlsx-theme-tokens/orange.potx", main_type="template",
          fonts=("Georgia", "Verdana"), accent1="C55A11")
     # Active and external content a deck mustn't carry over from its template (§10.4).
-    pptx(ROOT / "render/121-pptx-template-active-content/brand.potx", main_type="template",
+    pptx(root / "render/121-pptx-template-active-content/brand.potx", main_type="template",
          patch=active_content)
     # Sample slides of the template's own, which its master and a layout still jump to (§8.8).
-    pptx(ROOT / "render/122-pptx-template-slide-links/brand.potx", main_type="template",
+    pptx(root / "render/122-pptx-template-slide-links/brand.potx", main_type="template",
          patch=template_slides)
     # A template without a notes master, for a deck with notes (§8.8).
-    pptx(ROOT / "render/123-pptx-notes-without-notes-master/brand.potx", main_type="template")
-    pptx(ROOT / "render/124-pptx-notes-master-4x3/brand.potx", main_type="template", patch=four_three_notes)
+    pptx(root / "render/123-pptx-notes-without-notes-master/brand.potx", main_type="template")
+    pptx(root / "render/124-pptx-notes-master-4x3/brand.potx", main_type="template", patch=four_three_notes)
     # Fonts (§3, C62): a pptx template naming more families in the parts its output keeps, one pinned
     # to bytes that aren't a font; a docx embedding its fonts, one obfuscated; and a .potx made into
     # a pdf, which doesn't keep the embedding.
-    fonts = ROOT / "lint/144-pptx-fonts-unresolved"
+    fonts = root / "lint/144-pptx-fonts-unresolved"
     pptx(fonts / "brand.potx", main_type="template", patch=pptx_fonts)
     (fonts / "display.ttf").write_bytes(tiny_font())
     (fonts / "broken.ttf").write_bytes(b"This isn't a font.\n")
-    docx(ROOT / "lint/145-docx-embedded-fonts/brand.dotx", patch=docx_fonts)
-    pptx(ROOT / "lint/146-pdf-potx-fonts/brand.potx", main_type="template")
+    docx(root / "lint/145-docx-embedded-fonts/brand.dotx", patch=docx_fonts)
+    pptx(root / "lint/146-pdf-potx-fonts/brand.potx", main_type="template")
     # A notes master related by a type in another case (§8.8, §10.4).
-    pptx(ROOT / "render/125-pptx-notes-master-type-case/brand.potx", main_type="template", patch=odd_notes_master)
+    pptx(root / "render/125-pptx-notes-master-type-case/brand.potx", main_type="template", patch=odd_notes_master)
 
 
 if __name__ == "__main__":

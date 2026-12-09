@@ -18,9 +18,11 @@ deny:
 test:
 	cargo test --workspace
 
-# Spec artifact consistency and JSON Schema validation (uses uvx).
+# Spec artifact consistency and JSON Schema validation (uses uvx), then the template packages
+# against their generating scripts (#112).
 spec:
 	node spec/tools/check.mjs --schemas
+	python3 -I spec/tools/check_templates.py
 
 # Fixtures against the TypeScript prototype (needs `pnpm install && pnpm build`, and uv).
 oracle:
