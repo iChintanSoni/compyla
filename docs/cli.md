@@ -9,20 +9,23 @@ surfaces.
 
 ## Installation
 
-Install the SDK (or the CLI, which depends on it) plus only the format renderers you need (opt-in, D7):
+> **Nothing is published yet.** No Compyla package is on npm, PyPI or crates.io, so don't install
+> one by name: a package under that name isn't ours. This page describes the TypeScript prototype,
+> which you build from source. The first release ships from the Rust core (see the
+> [roadmap](roadmap.md)).
+
+With Node 26 or later and pnpm 11, build every package, the CLI, server and web UI included:
 
 ```bash
-npm i @compyla/sdk @compyla/docx     # embed the SDK directly in your own code; docx only
-npm i @compyla/cli @compyla/docx     # or use the CLI — it depends on @compyla/sdk internally
-npm i @compyla/pptx @compyla/xlsx @compyla/pdf   # add formats as needed
+git clone https://github.com/iChintanSoni/compyla.git
+cd compyla
+pnpm install && pnpm build
+alias compyla="node $PWD/packages/cli/dist/index.js"
 ```
 
-Requesting a format whose package isn't installed produces an actionable error:
-
-```
-error: format "pptx" requires @compyla/pptx. Install it with:
-       npm i @compyla/pptx
-```
+The renderers are separate packages (`@compyla/docx`, `@compyla/pptx`, `@compyla/xlsx`,
+`@compyla/pdf`), so a consumer takes only the formats it needs (opt-in, D7). Requesting a format
+whose renderer package is missing fails with an error that names the package.
 
 ## CLI
 
@@ -113,11 +116,10 @@ Every diagnostic — CLI output, SDK return value, or server response — is uni
 
 `@compyla/server` is a thin HTTP wrapper over the same engine (D5) — **OSS, self-hostable**. It's raw
 `node:http` plus `busboy` for `multipart/form-data`, no web framework — routing is 3 fixed routes.
-Install and run:
+From the source checkout above, run:
 
 ```bash
-npm i @compyla/server @compyla/docx   # plus whichever renderer packages you need
-PORT=3000 npx compyla-server
+PORT=3000 node packages/server/dist/bin.js
 # or embed it: import { createServer } from "@compyla/server"; createServer().listen(3000);
 ```
 
@@ -173,11 +175,10 @@ different self-hosted servers legitimately install different opt-in format subse
 `@compyla/web` is a tiny local UI for interactive lint feedback — paste or drop a markdown file, see
 line-level diagnostics live as you type. Diagnostics only: it shows the same output as `compyla lint`,
 never a rendered document preview (that's the Phase 3 live preview editor). Runs entirely client-side —
-once the page loads, nothing leaves the browser. Install and run:
+once the page loads, nothing leaves the browser. From the source checkout above, run:
 
 ```bash
-npm i @compyla/web
-PORT=4300 npx compyla-web
+PORT=4300 node packages/web/dist/bin.js
 # or embed it: import { createServer } from "@compyla/web"; createServer().listen(4300);
 ```
 

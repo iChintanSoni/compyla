@@ -29,10 +29,14 @@ Markdown → AST → base + per-format tokens → Validator → native renderer 
 
 ## Quick Start
 
-Local-first — install the CLI plus the formats you need, then convert:
+> **Nothing is published yet.** No Compyla package is on npm, PyPI or crates.io, so don't install
+> one by name: a package under that name isn't ours. Until the first release, which ships from the
+> Rust core, build the TypeScript prototype from source (Node 26 or later, pnpm 11):
 
 ```bash
-npm i @compyla/cli @compyla/docx
+git clone https://github.com/iChintanSoni/compyla.git && cd compyla
+pnpm install && pnpm build
+alias compyla="node $PWD/packages/cli/dist/index.js"
 
 # Convert a markdown file to docx
 compyla convert report.md --format docx --template brand.docx --out report.docx
@@ -117,7 +121,8 @@ reference implementation. Its renderers only partly apply a supplied template, w
 architecture fixes by writing into the template itself (D12). **Phases A and B are complete.** The
 spec, IR schema, diagnostics registry and conformance suite in [`spec/`](spec/README.md) are the source
 of truth, and the Rust core in `crates/` parses and lints markdown or IR for all four formats, passing
-the parse, lint and compose suites. **Phase C**, the template-first renderers, is next. See the
+the parse, lint and compose suites. **Phase C**, the template-first renderers, is under way: the Rust core
+writes pptx and xlsx so far. Nothing is published yet. See the
 [roadmap](docs/roadmap.md).
 
 ## Design Principles
@@ -136,15 +141,15 @@ the parse, lint and compose suites. **Phase C**, the template-first renderers, i
 
 ## Packaging
 
-**Core packages → SDK → apps & services** — install only what you need:
+**Core packages → SDK → apps & services.** The prototype's packages under `packages/` are split so a
+consumer takes only what it needs. None of them is published:
 
-```bash
-npm i @compyla/core        # parser + tokens + validator (no renderer dependency)
-npm i @compyla/docx        # + docx renderer
-npm i @compyla/pptx @compyla/xlsx @compyla/pdf   # add as needed
-npm i @compyla/sdk         # convert/lint/inspectTemplate — the programmatic interface (pulls in core)
-npm i @compyla/cli         # the compyla command (pulls in the SDK)
-```
+| Package | Holds |
+|---------|-------|
+| `@compyla/core` | parser + tokens + validator (no renderer dependency) |
+| `@compyla/docx`, `@compyla/pptx`, `@compyla/xlsx`, `@compyla/pdf` | one renderer each |
+| `@compyla/sdk` | convert/lint/inspectTemplate, the programmatic interface (pulls in core) |
+| `@compyla/cli` | the `compyla` command (pulls in the SDK) |
 
 ## Contributing
 

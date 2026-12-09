@@ -2,13 +2,21 @@
 
 From nothing to a real `.docx` in under 5 minutes.
 
-## 1. Install
+> **Nothing is published yet.** No Compyla package is on npm, PyPI or crates.io, so don't install
+> one by name: a package under that name isn't ours. This page describes the TypeScript prototype,
+> which you build from source. The first release ships from the Rust core (see the
+> [roadmap](roadmap.md)).
+
+## 1. Build from source
+
+You need Node 26 or later and pnpm 11:
 
 ```bash
-npm i -g @compyla/cli @compyla/docx
+git clone https://github.com/iChintanSoni/compyla.git
+cd compyla
+pnpm install && pnpm build
+alias compyla="node $PWD/packages/cli/dist/index.js"
 ```
-
-(Or add them to a project with `npm i @compyla/cli @compyla/docx` and run via `npx compyla`.)
 
 ## 2. Write some markdown
 
