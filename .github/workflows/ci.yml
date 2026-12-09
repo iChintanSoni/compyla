@@ -24,7 +24,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # pnpm 11 (packageManager in package.json) requires Node 22.13 or later.
+        # The floor is Node 22.19 (engines in package.json): pnpm 11 needs 22.13, and undici 8,
+        # which jsdom pulls into the tests, needs 22.19.
         node-version: [22, 24]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

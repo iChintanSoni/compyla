@@ -48,7 +48,7 @@ cargo run -p compyla-cli -- template inspect some.potx
 ```
 
 Narrower runs: `crates/CLAUDE.md`. One suite or one fixture: the `conformance-fixtures` skill.
-Prototype (Node ≥ 22.13, pnpm 11): `pnpm install`, `pnpm build`, `pnpm test`, `pnpm typecheck`.
+Prototype (Node ≥ 22.19, pnpm 11): `pnpm install`, `pnpm build`, `pnpm test`, `pnpm typecheck`.
 
 ## Conventions
 
