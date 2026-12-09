@@ -23,7 +23,7 @@ and the Python host).
 |----------|---------|---------|---------|
 | macOS arm64 (Rust 1.97.1, Node 24) | ✅ 44/44 fixtures | ✅ | ✅ Node, Python, WASM |
 | Linux arm64, Debian 13 (Rust 1.99.1, Node 20), before the review fixes | ✅ 39/39 fixtures | ✅ | ✅ Node, Python, WASM |
-| CI: Ubuntu 24.04 x64 and arm64, macOS, Windows (`toolchain-checks.yml`) | ✅ | ✅ | ✅ |
+| CI: Ubuntu 24.04 x64 and arm64, macOS, Windows (`toolchain-checks.yml`, Node 26 since #136) | ✅ | ✅ | ✅ |
 
 ## Check 1: comrak reproduces the parse suite's positions (D10, markdown-spec.md §1.3, §4)
 
