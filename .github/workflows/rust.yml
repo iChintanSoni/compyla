@@ -4,7 +4,7 @@ name: Rust
 on:
   push:
     branches: [main]
-    paths: ["crates/**", "hosts/**", "spec/**", "Cargo.toml", "Cargo.lock", ".github/workflows/rust.yml", ".github/scripts/wasi-run.mjs"]
+    paths: ["crates/**", "hosts/**", "spec/**", "Cargo.toml", "Cargo.lock", "deny.toml", ".github/workflows/rust.yml", ".github/scripts/wasi-run.mjs"]
   pull_request:
     branches: [main]
   # Nightly, everything on every OS: a new stable Rust or a runner image change shows up without
@@ -51,7 +51,7 @@ jobs:
           # A PR checks out its merge commit: its first parent is the base branch. Listed apart
           # from the match, so a failing diff fails this step instead of skipping every job.
           files=$(git diff --name-only HEAD^1 HEAD)
-          if grep -qE '^(crates/|hosts/|spec/|Cargo\.toml$|Cargo\.lock$|\.github/workflows/rust\.yml$|\.github/scripts/wasi-run\.mjs$)' <<<"$files"; then
+          if grep -qE '^(crates/|hosts/|spec/|Cargo\.toml$|Cargo\.lock$|deny\.toml$|\.github/workflows/rust\.yml$|\.github/scripts/wasi-run\.mjs$)' <<<"$files"; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
           else
             echo "relevant=false" >> "$GITHUB_OUTPUT"
@@ -76,6 +76,21 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
+
+  # Licences, sources, bans and advisories, by deny.toml (#100). The advisory database changes
+  # without a commit here, so a new advisory fails the next run, nightly included, which reports it.
+  deny:
+    name: cargo-deny
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          command: check
+          arguments: ""
 
   test:
     name: conformance (${{ matrix.os }})
@@ -163,7 +178,7 @@ jobs:
   result:
     name: Rust result
     if: always()
-    needs: [changes, lint, test, msrv, wasm]
+    needs: [changes, lint, deny, test, msrv, wasm]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

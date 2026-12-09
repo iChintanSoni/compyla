@@ -1,7 +1,7 @@
 # One command per check, each exiting non-zero on failure. `make verify` is what a change must pass
 # before its pull request; CI runs the same checks.
 
-.PHONY: build lint test spec oracle verify
+.PHONY: build lint deny test spec oracle verify
 
 build:
 	cargo build --workspace
@@ -9,6 +9,11 @@ build:
 lint:
 	cargo fmt --all --check
 	cargo clippy --workspace --all-targets -- -D warnings
+
+# Licences, sources and advisories of the Rust dependencies, by deny.toml (#100). Needs
+# `cargo install cargo-deny --locked`.
+deny:
+	cargo deny check
 
 test:
 	cargo test --workspace
@@ -21,5 +26,5 @@ spec:
 oracle:
 	node spec/tools/oracle.mjs
 
-verify: lint test spec oracle
+verify: lint deny test spec oracle
 	@echo "verify: ok"

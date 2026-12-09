@@ -46,9 +46,10 @@ its artifact names: [`intent/README.md`](intent/README.md).
    implementation departs from `plan.md`, update it in the same commit.
 5. **Run everything locally:**
    ```bash
-   make verify    # cargo fmt --check, clippy -D warnings, cargo test, check.mjs --schemas, oracle.mjs
+   make verify    # cargo fmt --check, clippy -D warnings, cargo deny check, cargo test, check.mjs --schemas, oracle.mjs
    ```
-   The render suite needs `uv`; the oracle needs the prototype built (`pnpm install && pnpm build`).
+   The render suite needs `uv`; the oracle needs the prototype built (`pnpm install && pnpm build`);
+   `cargo deny` needs `cargo install cargo-deny --locked`.
 6. **Check output in real viewers** when it changes: open it in PowerPoint, Excel or Word, with no
    repair prompt and a clean accessibility check.
 7. **Open a pull request** that closes the issue, and fill in its checklist.

@@ -1,0 +1,57 @@
+# cargo-deny policy for the Rust workspace (#100): which licences a dependency may carry, where it
+# may come from, which advisories fail the build. `make deny` runs it, `make verify` includes it,
+# and CI runs it as part of `Rust result`.
+#
+# Widening a list here is a decision, not a fix: say in the pull request which crate needs it and
+# why. Typst (#17) is expected to be the first to do so.
+
+[graph]
+all-features = true
+
+[advisories]
+# Every advisory in the RustSec database fails the check, unmaintained and unsound included. An
+# exception goes in `ignore` with the advisory's ID and a reason.
+unmaintained = "all"
+yanked = "deny"
+ignore = [
+  # The D14 font stack, at the versions the pinned Typst uses; whether to move with it is #132.
+  { id = "RUSTSEC-2026-0192", reason = "ttf-parser unmaintained; D14 pins Typst's font stack (#132)" },
+  { id = "RUSTSEC-2026-0206", reason = "rustybuzz unmaintained; D14 pins Typst's font stack (#132)" },
+]
+
+[licenses]
+# Compyla is MIT and is published to crates.io, npm and PyPI (#29), so every licence here is
+# permissive and asks no more of a distributor than an MIT notice does. The font Compyla bundles
+# (OFL) is a file, not a crate, and isn't checked here.
+allow = [
+  "0BSD",
+  "Apache-2.0",
+  "BSD-2-Clause",
+  "MIT",
+  "Unicode-3.0",
+  "Unicode-DFS-2016",
+  "Unlicense",
+  "Zlib",
+]
+confidence-threshold = 0.93
+# A licence on the list that no crate uses any more fails the check too, so the list stays the
+# set actually shipped.
+unused-allowed-license = "deny"
+
+[licenses.private]
+# The workspace's own crates are `publish = false` until #29; their licence is still checked.
+ignore = false
+
+[bans]
+# Two versions of one crate are allowed (the ecosystem makes them common), but reported.
+multiple-versions = "warn"
+# A `*` version requirement is refused; the workspace's own path dependencies are exempt.
+wildcards = "deny"
+allow-wildcard-paths = true
+
+[sources]
+# crates.io only: no git dependencies and no other registries.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

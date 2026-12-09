@@ -20,19 +20,21 @@ Current phase and open work: `docs/roadmap.md`; every open item is a GitHub issu
 A change is done when all of this passes, and the report of the work pastes the output:
 
 ```bash
-make verify    # lint, test, spec, oracle, in that order; ends with "verify: ok"
+make verify    # lint, deny, test, spec, oracle, in that order; ends with "verify: ok"
 ```
 
 | Target | Runs | Healthy output |
 |--------|------|----------------|
 | `make build` | `cargo build --workspace` | `Finished` with no warnings |
 | `make lint` | `cargo fmt --all --check`, then clippy with `-D warnings` | no diff, zero warnings (`dbg!` and `todo!` are warnings) |
+| `make deny` | `cargo deny check` by `deny.toml` (needs `cargo install cargo-deny --locked`) | `advisories ok, bans ok, licenses ok, sources ok` |
 | `make test` | `cargo test --workspace` (the render suite needs `uv` on PATH) | every `test result: ok`; never skip or delete a failing test |
 | `make spec` | `node spec/tools/check.mjs --schemas` | no errors |
 | `make oracle` | `node spec/tools/oracle.mjs` (needs `pnpm install && pnpm build`, and `uv`) | no mismatches |
 
-If a test or a fixture fails, fix the code, not the test. If `make lint` fails on formatting, run
-`cargo fmt --all`.
+If a test or a fixture fails, fix the code, not the test. If `make deny` fails, don't widen
+`deny.toml` to pass: update the crate, or ask, since a new licence or an ignored advisory is a
+decision. If `make lint` fails on formatting, run `cargo fmt --all`.
 
 The CLI (`hosts/cli`); write output outside the repo, since `convert` without `-o` writes next to
 its input:
