@@ -12,7 +12,10 @@ lint:
 	cargo clippy --workspace --all-targets -- -D warnings
 
 # The fuzz crate (crates/compyla-fonts/fuzz) is outside the workspace, with its own lockfile: it is
-# formatted and linted here so it can't rot unseen (#114). `--locked` fails on a stale lockfile.
+# formatted and linted here so it can't rot unseen (#114). `--locked` fails on a stale lockfile, as
+# after a change to compyla-fonts' dependencies: refresh it with
+# `cargo update --manifest-path crates/compyla-fonts/fuzz/Cargo.toml --workspace`. cargo-deny doesn't
+# check it, deliberately: its own dependencies (libfuzzer-sys) build a test tool and never ship.
 # Fuzzing itself needs nightly and cargo-fuzz (#26).
 fuzz:
 	cargo fmt --manifest-path crates/compyla-fonts/fuzz/Cargo.toml --check

@@ -46,7 +46,7 @@ its artifact names: [`intent/README.md`](intent/README.md).
    implementation departs from `plan.md`, update it in the same commit.
 5. **Run everything locally:**
    ```bash
-   make verify    # cargo fmt --check, clippy -D warnings, cargo deny check, cargo test, check.mjs --schemas, oracle.mjs
+   make verify    # fmt and clippy, the fuzz crate's too, cargo deny, cargo test, check.mjs --schemas and check_templates.py, the oracle
    ```
    The render suite needs `uv`; the oracle needs the prototype built (`pnpm install && pnpm build`);
    `cargo deny` needs `cargo install cargo-deny --version 0.22.2 --locked`.

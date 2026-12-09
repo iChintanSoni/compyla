@@ -126,7 +126,10 @@ jobs:
         with:
           save-cache: ${{ github.ref == 'refs/heads/main' }}
       - run: make lint
+      # The tests run even when lint fails, so a rustfmt or clippy change on a new stable doesn't
+      # hide a failing suite.
       - run: make test
+        if: ${{ !cancelled() }}
 
   msrv:
     name: MSRV (1.89)

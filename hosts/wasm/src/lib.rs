@@ -72,7 +72,8 @@ fn error(code: &str, message: &str) -> String {
 }
 
 /// A smoke call through each export. CI runs these on wasm32-wasip1 under Node's WASI (#114), so a
-/// trap in the core compiled to wasm32 fails the build rather than a browser.
+/// trap in the core compiled to wasm32 fails there. They call the Rust functions directly: the
+/// wasm32-unknown-unknown build, its wasm-bindgen glue and that target's std aren't run (#144).
 #[cfg(test)]
 mod tests {
     use super::*;
