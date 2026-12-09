@@ -29,9 +29,10 @@ Markdown → AST → base + per-format tokens → Validator → native renderer 
 
 ## Quick Start
 
-> **Nothing is published yet.** No Compyla package is on npm, PyPI or crates.io, so don't install
-> one by name: a package under that name isn't ours. Until the first release, which ships from the
-> Rust core, build the TypeScript prototype from source (Node 26 or later, pnpm 11):
+> **Nothing is released yet.** There is no Compyla package to install from npm, PyPI or crates.io:
+> the names hold empty placeholders at most, so don't install one by name. Until the first release,
+> which ships from the Rust core, build the TypeScript prototype from source (Node 26 or later,
+> pnpm 11):
 
 ```bash
 git clone https://github.com/iChintanSoni/compyla.git && cd compyla
@@ -109,9 +110,9 @@ source files directly:
 | [docs/quickstart.md](docs/quickstart.md) | Zero to a real `.docx` in under 5 minutes |
 | [docs/architecture.md](docs/architecture.md) | Hybrid engine, native renderers, the token model, key decisions and trade-offs |
 | [docs/markdown-spec.md](docs/markdown-spec.md) | The Compyla dialect: base syntax, frontmatter, per-format overrides, fonts, and the four format profiles |
-| [docs/cli.md](docs/cli.md) | CLI + SDK reference (local, offline), template introspection, the self-hostable server, the local web lint UI, and Compyla's managed hosting |
+| [docs/cli.md](docs/cli.md) | CLI + SDK reference (local, offline), template introspection, the self-hostable server, and the local web lint UI |
 | [docs/when-to-use-pandoc.md](docs/when-to-use-pandoc.md) | An honest comparison — including when Pandoc is the better choice |
-| [docs/roadmap.md](docs/roadmap.md) | Phased plan (developers → teams), starting with the docx renderer |
+| [docs/roadmap.md](docs/roadmap.md) | Phased plan (developers → teams): the Rust core, the template-first renderers, then the hosts |
 
 ## Project Status
 
@@ -122,7 +123,7 @@ architecture fixes by writing into the template itself (D12). **Phases A and B a
 spec, IR schema, diagnostics registry and conformance suite in [`spec/`](spec/README.md) are the source
 of truth, and the Rust core in `crates/` parses and lints markdown or IR for all four formats, passing
 the parse, lint and compose suites. **Phase C**, the template-first renderers, is under way: the Rust core
-writes pptx and xlsx so far. Nothing is published yet. See the
+writes pptx and xlsx so far. Nothing is released yet. See the
 [roadmap](docs/roadmap.md).
 
 ## Design Principles
