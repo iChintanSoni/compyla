@@ -21,20 +21,22 @@ and the Python host).
 
 | Platform | Check 1 | Check 2 | Check 3 |
 |----------|---------|---------|---------|
-| macOS arm64 (Rust 1.97.1, Node 24) | ✅ 44/44 fixtures | ✅ | ✅ Node, Python, WASM |
+| macOS arm64 (Rust 1.99.1, Node 26, comrak 1.4), after #137 | ✅ 49/49 fixtures | ✅ | ✅ Node, Python, WASM |
+| macOS arm64 (Rust 1.97.1, Node 24, comrak 0.59) | ✅ 44/44 fixtures | ✅ | ✅ Node, Python, WASM |
 | Linux arm64, Debian 13 (Rust 1.99.1, Node 20), before the review fixes | ✅ 39/39 fixtures | ✅ | ✅ Node, Python, WASM |
 | CI: Ubuntu 24.04 x64 and arm64, macOS, Windows (`toolchain-checks.yml`, Node 26 since #136) | ✅ | ✅ | ✅ |
 
 ## Check 1: comrak reproduces the parse suite's positions (D10, markdown-spec.md §1.3, §4)
 
 `comrak-positions` implements the directive pre-pass (§1.3) and the structural part of the IR mapping
-on top of `comrak` 0.59. Against every fixture in `spec/conformance/parse/`, it compares:
-- the position of every IR block node (128 nodes)
-- every table cell's `raw` text (34 cells)
-- every link destination, including references resolved across directive bodies (13)
-- every position-bearing parse diagnostic (21)
+on top of `comrak` (0.59 in Phase A, 1.4 since #137). Against every fixture in
+`spec/conformance/parse/`, it compares:
+- the position of every IR block node (137 nodes)
+- every table cell's `raw` text (42 cells)
+- every link destination, including references resolved across directive bodies (16)
+- every position-bearing parse diagnostic (24)
 
-All 44 fixtures match.
+All 49 fixtures match.
 
 Findings that shape Phase B:
 - **Columns.** With `parse.sourcepos_chars`, comrak reports columns in Unicode scalar values, which is

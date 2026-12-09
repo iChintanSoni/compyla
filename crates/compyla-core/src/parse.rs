@@ -970,19 +970,31 @@ fn allowed(url: &str) -> bool {
 }
 
 /// GFM 0.29 cell splitting for `raw` (§4.6): unescaped pipes split, outer pipes optional, cells
-/// trimmed of spaces and tabs, `\|` unescaped.
+/// trimmed of spaces and tabs, `\|` unescaped. Backslashes pair up, as in comrak 1.x: in `a\\|`
+/// the first backslash escapes the second, so the pipe after them splits and `raw` keeps `a\\`.
 fn split_cells(row: &str) -> Vec<String> {
     let trimmed = row.trim_matches([' ', '\t']);
     let mut cells = Vec::new();
     let mut current = String::new();
     let mut chars = trimmed.chars().peekable();
+    // Whether the last character consumed was a splitting pipe, so a closing pipe is told apart
+    // from an escaped one however many backslashes precede it.
+    let mut ends_with_split = false;
     while let Some(c) = chars.next() {
+        ends_with_split = false;
         match c {
             '\\' if chars.peek() == Some(&'|') => {
                 current.push('|');
                 chars.next();
             }
-            '|' => cells.push(std::mem::take(&mut current)),
+            '\\' if chars.peek() == Some(&'\\') => {
+                current.push_str("\\\\");
+                chars.next();
+            }
+            '|' => {
+                cells.push(std::mem::take(&mut current));
+                ends_with_split = true;
+            }
             _ => current.push(c),
         }
     }
@@ -990,7 +1002,7 @@ fn split_cells(row: &str) -> Vec<String> {
     if trimmed.starts_with('|') {
         cells.remove(0);
     }
-    if trimmed.len() > 1 && trimmed.ends_with('|') && !trimmed.ends_with("\\|") {
+    if trimmed.len() > 1 && ends_with_split {
         cells.pop();
     }
     cells

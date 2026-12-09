@@ -721,13 +721,23 @@ fn split_cells(row: &str) -> Vec<String> {
     let mut cells = Vec::new();
     let mut current = String::new();
     let mut chars = trimmed.chars().peekable();
+    // Backslashes pair up, as in comrak 1.x: the pipe after `\\` splits (parse/131).
+    let mut ends_with_split = false;
     while let Some(c) = chars.next() {
+        ends_with_split = false;
         match c {
             '\\' if chars.peek() == Some(&'|') => {
                 current.push('|');
                 chars.next();
             }
-            '|' => cells.push(std::mem::take(&mut current)),
+            '\\' if chars.peek() == Some(&'\\') => {
+                current.push_str("\\\\");
+                chars.next();
+            }
+            '|' => {
+                cells.push(std::mem::take(&mut current));
+                ends_with_split = true;
+            }
             _ => current.push(c),
         }
     }
@@ -735,7 +745,7 @@ fn split_cells(row: &str) -> Vec<String> {
     if trimmed.starts_with('|') {
         cells.remove(0);
     }
-    if trimmed.ends_with('|') && !trimmed.ends_with("\\|") && trimmed.len() > 1 {
+    if ends_with_split && trimmed.len() > 1 {
         cells.pop();
     }
     cells.into_iter().map(|c| c.trim_matches([' ', '\t']).to_string()).collect()

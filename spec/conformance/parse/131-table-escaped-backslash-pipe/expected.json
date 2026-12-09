@@ -1,0 +1,94 @@
+{
+  "ir": {
+    "irVersion": "0.1",
+    "meta": {},
+    "body": [
+      {
+        "type": "table",
+        "header": [
+          {
+            "runs": [
+              {
+                "text": "h1"
+              }
+            ],
+            "raw": "h1"
+          },
+          {
+            "runs": [
+              {
+                "text": "h2"
+              }
+            ],
+            "raw": "h2"
+          }
+        ],
+        "align": [
+          null,
+          null
+        ],
+        "rows": [
+          [
+            {
+              "runs": [
+                {
+                  "text": "a\\"
+                }
+              ],
+              "raw": "a\\\\"
+            },
+            {
+              "runs": [
+                {
+                  "text": "b"
+                }
+              ],
+              "raw": "b"
+            }
+          ],
+          [
+            {
+              "runs": [
+                {
+                  "text": "x"
+                }
+              ],
+              "raw": "x"
+            },
+            {
+              "runs": [
+                {
+                  "text": "y\\"
+                }
+              ],
+              "raw": "y\\\\"
+            }
+          ],
+          [
+            {
+              "runs": [
+                {
+                  "text": "p|q"
+                }
+              ],
+              "raw": "p|q"
+            },
+            {
+              "runs": [
+                {
+                  "text": "r"
+                }
+              ],
+              "raw": "r"
+            }
+          ]
+        ],
+        "position": {
+          "line": 1,
+          "column": 1
+        }
+      }
+    ]
+  },
+  "diagnostics": []
+}
