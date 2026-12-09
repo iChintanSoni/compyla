@@ -116,6 +116,7 @@ prototype.
 | C61 | A deck with notes in a template without a notes master gets the house template's notes master and its theme, under part names the template doesn't use, with its slide image fitted to the slide size, and the presentation lists it; a deck without notes is written without one. A part the output writes anew never takes a relationships part the template has for its name, and new presentation relationships take ids the template's don't use (§8.8) | Every slide's notes were dropped silently; a stray relationships part could attach to new media; a template relationship id could be repeated | render/119, render/123–125 |
 | C62 | Fonts are specified: the families checked; families compared without ASCII case and resolved per style through the font resolver, a docx template's embedded fonts and bundled stand-ins (Carlito for Calibri and Calibri Light, Consolas's fixed advance); `font_unresolved` always validate-stage, and not for fonts a pptx template embeds; how a face is chosen in a collection and per character class; measurement as shaped advances with the viewers' kerning, in integer arithmetic, the same in every host; the CLI's JSON lockfile pinning SHA-256 digests in a content-addressed cache; font files limited to 64 MiB, 256 faces, 512 tables and 64 character-map records (§3, §10.3, §11.2, §12.1, §13) | The chain, lockfile, measurement and house fonts were named but not specified; `font_unresolved` was render-stage without a font resolver, so `lint` and `convert` could disagree | `crates/compyla-fonts` tests: committed widths, run natively and on wasm32; lint/139, lint/144–146, render/119, render/121–125 |
 | C63 | Text in pptx is measured against its box as PowerPoint lays it out: insets, styles inherited along placeholder, layout, master and presentation, UAX #14 lines (by `icu_segmenter`, Unicode 18.0) whose trailing spaces hang, a pitch of 1.2 × the size × the spacing (the last line ending at the face's descent, below ¾ of its pitch), paragraph spacing, tab stops from the inset, capitals, and table rows that grow with their text. `content_overflow` is validate-stage, once for each box. A box that shrinks text (`normAutofit`) gets PowerPoint's scale written, and reports only when 25% doesn't fit; `spAutoFit` is measured as fixed (§3, §8.6, §8.7) | `content_overflow` was render-stage and how text was measured wasn't specified; PowerPoint doesn't autofit a file it opens, so a shrinking template's text overflowed until someone edited it | lint and render fixtures (#82) |
+| C64 | In a table row, backslashes pair up before a pipe: `a\\|` ends the cell after `a\`, and `raw` keeps the `\\`; only `\|` is unescaped (§4.6) | The split read `\|` inside `\\|` as an escaped pipe, so with comrak 1.x the cells fell out of step and a cell was dropped silently; the prototype splits there but also unescapes `\\` in `raw` | parse/131 |
 
 0.2 also corrects 0.1's *text* in one place where the prototype was right: `---` in xlsx is ignored
 without a diagnostic (§5).
@@ -567,10 +568,11 @@ Inline content becomes a flat list of **runs**: `{ "text", "bold"?, "italic"?, "
   Heading slugs are assigned to every section in document order, matching GitHub's anchors for
   typical headings. A fragment is compared to slugs after percent-decoding.
 
-### 4.6 Tables *(C1)*
+### 4.6 Tables *(C1, C64)*
 
 - A table is recognized per GFM 0.29: cells are split on unescaped `|`, the outer pipes are optional,
-  and `\|` is a literal pipe, even inside code spans.
+  and `\|` is a literal pipe, even inside code spans. Backslashes pair up before a pipe *(C64)*: in
+  `a\\|` the first backslash escapes the second, so the pipe splits the cell after `a\`.
 - `header` is the header row's cells. `align` has one entry per header column: `"left"`, `"center"`,
   `"right"` or `null`.
 - `rows` keeps **the number of cells each row actually has in the source**. GFM's display
@@ -579,8 +581,9 @@ Inline content becomes a flat list of **runs**: `{ "text", "bold"?, "italic"?, "
   syntax tree must re-split each row line from the source, as the comrak check does
   (spikes/README.md).*
 - Each cell has `runs` (its inline content, §4.4) and `raw`: **the cell's source text between its
-  delimiting pipes, with surrounding spaces and tabs trimmed and `\|` unescaped to `|`**. Formula
-  detection uses `raw` (§9.3); everything else uses `runs`.
+  delimiting pipes, with surrounding spaces and tabs trimmed and `\|` unescaped to `|`**; other
+  backslashes stay, so `a\\|` gives `raw` `a\\`. Formula detection uses `raw` (§9.3); everything
+  else uses `runs`.
 
 ### 4.7 Images *(C30, C34)*
 
