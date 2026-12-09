@@ -10,8 +10,8 @@ lint:
 	cargo fmt --all --check
 	cargo clippy --workspace --all-targets -- -D warnings
 
-# Licences, sources and advisories of the Rust dependencies, by deny.toml (#100). Needs
-# `cargo install cargo-deny --locked`.
+# Licences, sources, bans and advisories of the Rust dependencies, by deny.toml (#100). Needs
+# `cargo install cargo-deny --version 0.22.2 --locked`, the version CI's pinned action runs.
 deny:
 	cargo deny check
 
