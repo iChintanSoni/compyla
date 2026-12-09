@@ -71,15 +71,18 @@ Prototype (Node ≥ 26, pnpm 11): `pnpm install`, `pnpm build`, `pnpm test`, `pn
   diagnostic with a defined fallback (§11.1).
 - **Toolchain:** `unsafe_code` is forbidden workspace-wide. MSRV is 1.89 (comrak's minimum),
   checked in CI. Edition is 2024.
-- **Workflow:** issue (on project #9, milestones as phases) → branch from `main` → the intent
-  chain → implement with tests → `make verify` → pull request that closes the issue and fills in
-  the template → independent review against `REVIEW.md` → CI green → rebase merge. Every review
-  finding is fixed in the pull request, as "Fix the review of …" commits, or filed as an issue.
-  Nothing moves to the next milestone while one is still open.
+- **Workflow:** issue (on project #9, milestones as phases) → branch `<issue>-<slug>` from `main`
+  → the intent chain → implement with tests → `make verify` → pull request that closes the issue
+  and fills in the template → independent review against `REVIEW.md` → CI green → rebase merge.
+  Every review finding is fixed in the pull request, as new "Fix the review of …" commits (never
+  amended), or filed as an issue. Nothing moves to the next milestone while one is still open.
+  Branch rules: CONTRIBUTING.md, "Branches and merges".
 - **`main` is protected by a ruleset:** changes arrive only through pull requests, merged by rebase
   (the only method allowed), so history stays linear. Review threads must be resolved, and
-  `Rust result`, `Toolchain result` and `test (26)` must pass. The branch must be up
-  to date with `main`, so rebase it when `main` has moved.
+  `Rust result`, `Toolchain result` and `test (26)` must pass. The branch must be up to date with
+  `main`: rebase it when `main` has moved and push with `--force-with-lease`; never merge `main`
+  in. Commits are signed on the branch and land unsigned on `main`, since GitHub can't sign a
+  rebase merge (#130).
 - **Commits:** an imperative subject of at most 72 characters; the body says what changed and why.
 - **Real viewers:** output that changes must open in PowerPoint, Excel or Word with no repair
   prompt and a clean accessibility check. An agent can't confirm that: say in the pull request what

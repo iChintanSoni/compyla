@@ -51,6 +51,8 @@ The change matches what was agreed and how the project works.
 - A template package changed without its generating script, or the script without regenerating
   (`make spec` and CI catch the bytes; review checks the script change is intended).
 - Work added to `packages/` (the prototype is frozen) other than what the issue calls for.
+- A branch not named `<issue>-<slug>`, or review fixes amended into earlier commits instead of
+  added as "Fix the review of …" commits (CONTRIBUTING.md, "Branches and merges").
 - `CLAUDE.md`, a skill or a doc the change has made untrue.
 
 ## Severity
