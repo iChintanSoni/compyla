@@ -8,14 +8,20 @@
 # file tools: a shell command that writes to these paths is not checked here. For that,
 # spec/tools/check_templates.py (`make spec` and CI) catches a package that differs from its
 # generator (#112).
+#
+# When it can't decide, it blocks (exit 2, which refuses the tool call and shows the reason to
+# Claude), rather than letting a write to a protected path through (#115).
 set -u
 
+refuse() {
+  echo "protect-paths.sh: $1, so this write is refused." >&2
+  exit 2
+}
+
 input=$(cat)
-if ! command -v jq >/dev/null 2>&1; then
-  echo "protect-paths.sh: jq is not installed, so protected paths are not being checked." >&2
-  exit 1
-fi
-file=$(jq -r '.tool_input.file_path // .tool_input.notebook_path // empty' <<<"$input" 2>/dev/null)
+command -v jq >/dev/null 2>&1 || refuse "jq is not installed (brew install jq, apt install jq), and protected paths can't be checked without it"
+file=$(jq -r '.tool_input.file_path // .tool_input.notebook_path // empty' <<<"$input" 2>/dev/null) ||
+  refuse "the tool call couldn't be read as JSON"
 [ -z "$file" ] && exit 0
 
 # Make the path relative to the repository, also inside an agent worktree.
