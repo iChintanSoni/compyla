@@ -13,7 +13,7 @@ Closes #
 - [ ] Linked issue above (`Closes #…`); labels and milestone set on it
 - [ ] `intent/<issue>-<slug>/`: `intent.md`, `spec.md` and `plan.md` committed, and `plan.md` matches the diff — or N/A (chore, dependency bump, review fixes)
 - [ ] Tests: unit or integration tests, and conformance fixtures for new behavior
-- [ ] Ran locally: `make verify` (fmt, clippy, tests, `check.mjs --schemas`, the oracle), ending with `verify: ok`
+- [ ] Ran locally: `make verify` (fmt, clippy, cargo-deny, tests, `check.mjs --schemas`, the oracle), ending with `verify: ok`
 - [ ] Spec: behavior changes recorded in `docs/markdown-spec.md` with a C-number, registry and fixtures updated — or N/A
 - [ ] Output changed? Opened in real viewers (which), no repair prompt, accessibility checked — or N/A
 - [ ] Docs: wiki, README, roadmap or milestone updated — or N/A
