@@ -72,8 +72,8 @@ the document.**
   starts with `=` is of type `=`. A complex field whose instruction starts with a nested field (the
   type is computed) is refused. A field whose instruction holds a refused field is refused with it.
 - **R9. A refused field keeps its result.** Its field characters, and its instruction (every
-  `w:instrText` and `w:delInstrText`, and every run wholly between its `begin` and its `separate`,
-  nested fields and all), are removed; the runs of its result stay as plain text. A complex field
+  `w:instrText`, `w:delInstrText` and nested `w:fldChar` from its `begin` up to its `separate`,
+  wherever its run starts, and every run whose whole span lies between them), are removed; the runs of its result stay as plain text. A complex field
   without a `separate` has no result and goes from `begin` to `end`. A refused `w:fldSimple` is
   replaced by its content. One `template_content_removed` per refused field, naming its type; a
   refused field inside another refused field's instruction is part of that one.
@@ -167,8 +167,11 @@ the document.**
 
 ## Fixtures and tests
 
-- **Generated templates.** `spec/tools/make_templates.py` gains hostile `.dotx` files (checked by
-  `check_templates.py`), one per concern so a failure names it:
+- **Generated templates.** `spec/tools/make_templates.py` gains two hostile packages in
+  `spec/conformance/templates/` (checked by `check_templates.py`; no suite reads the directory):
+  `docx-active-content.dotx`, which sanitises, and `docx-unbalanced-fields.dotx`, whose parts fail
+  (R10). Each concern is its own part, so a failure names it, and #108 can reuse the first as its
+  fixture's template. They cover:
   - objects: `w:object` with `o:OLEObject` (embedded, linked), with `w:control`; `w:pict` with
     `w:control`; an object in `mc:AlternateContent` (R4, R16);
   - imported content: `w:altChunk` with its HTML part, `w:subDoc` with an external target (R5);
