@@ -44,7 +44,7 @@ Text only. Each requirement lands where the contradiction is:
   C65: "Where this document and a fixture disagree, this document decides, and the wrong side is
   corrected (§0.1). `validate` diagnostics come from profiles and composing, and `render`
   diagnostics from reading templates and serializing (§11.2)". Before: "The fixture won until the
-  next revision, against D16; §11.2 said render diagnostics come from composing, which D15, C62
+  next revision, though `CLAUDE.md` said the spec decides; §11.2 said render diagnostics come from composing, which D15, C62
   and C63 had moved to validate". Fixtures: —.
 - `spec/diagnostics.json`, the schemas and `docs/architecture.md`: none.
 

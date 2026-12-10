@@ -9,9 +9,10 @@ these do not describe any one implementation.
 | [ir.schema.json](ir.schema.json) | The IR (`irVersion` 0.1) |
 | [diagnostic.schema.json](diagnostic.schema.json) | The diagnostic object every operation returns |
 | [diagnostics.json](diagnostics.json) | Registry of every diagnostic code and operation error |
+| [diagnostics.schema.json](diagnostics.schema.json) | The format of `diagnostics.json` |
 | [template-report.schema.json](template-report.schema.json) | Output of `inspect_template` |
 | [lockfile.schema.json](lockfile.schema.json) | The font lockfile, `compyla.lock` (C62), with [an example](lockfile.example.json) |
-| [conformance/](conformance/README.md) | Fixtures: the executable definition of correct behavior |
+| [conformance/](conformance/README.md) | Fixtures: executable expectations for parse, lint, compose, render and inspect (markdown-spec.md §0.1) |
 | [tools/](tools/) | Spec tooling: the prototype oracle and the artifact checker |
 
 All schemas are JSON Schema 2020-12.

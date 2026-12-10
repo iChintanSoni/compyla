@@ -1,6 +1,6 @@
 # Conformance Suite
 
-The executable definition of correct Compyla behavior (markdown-spec.md §0.1). Every implementation and
+Executable expectations of Compyla's behavior (markdown-spec.md §0.1). Every implementation and
 every host must pass it for the spec version it claims.
 
 ## Layout
@@ -141,7 +141,8 @@ node spec/tools/oracle.mjs --write        # regenerate prototype-oracle fixtures
 node spec/tools/check.mjs --schemas       # artifact consistency and schema validation
 ```
 
-The oracle exists only until the Rust implementation passes the suite (roadmap Phases B and C). After
+The oracle runs over the suites as a cross-check until
+[#118](https://github.com/iChintanSoni/compyla/issues/118) retires it in Phase D (roadmap.md). After
 that the fixtures stand on their own.
 
 ## Adding a fixture

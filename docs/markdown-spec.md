@@ -21,10 +21,10 @@ The keywords MUST, SHOULD and MAY are used as in RFC 2119.
 
 An implementation conforms to spec `0.2` when it passes every fixture in `spec/conformance/`
 (format described in `spec/conformance/README.md`) and follows every MUST in this document. The
-fixtures are normative. Where this document and a fixture disagree, this document decides: the side
-that is wrong, the fixture or this text, is corrected in the same change, with a change row (§0.2)
-where the meaning changes. Until then, an implementation that follows this document may fail that
-fixture. *(C65)*
+fixtures are normative. Where this document and a fixture disagree, this document decides which side
+is wrong, the fixture or this text, and that side is corrected in the change that finds the
+conflict, with a change row (§0.2) where the meaning changes. Until it is, an implementation that
+follows this document may fail that fixture. *(C65)*
 
 The companion artifacts are part of the spec:
 
@@ -121,7 +121,7 @@ prototype.
 | C62 | Fonts are specified: the families checked; families compared without ASCII case and resolved per style through the font resolver, a docx template's embedded fonts and bundled stand-ins (Carlito for Calibri and Calibri Light, Consolas's fixed advance); `font_unresolved` always validate-stage, and not for fonts a pptx template embeds; how a face is chosen in a collection and per character class; measurement as shaped advances with the viewers' kerning, in integer arithmetic, the same in every host; the CLI's JSON lockfile pinning SHA-256 digests in a content-addressed cache; font files limited to 64 MiB, 256 faces, 512 tables and 64 character-map records (§3, §10.3, §11.2, §12.1, §13) | The chain, lockfile, measurement and house fonts were named but not specified; `font_unresolved` was render-stage without a font resolver, so `lint` and `convert` could disagree | `crates/compyla-fonts` tests: committed widths, run natively and on wasm32; lint/139, lint/144–146, render/119, render/121–125 |
 | C63 | Text in pptx is measured against its box as PowerPoint lays it out: insets, styles inherited along placeholder, layout, master and presentation, UAX #14 lines (by `icu_segmenter`, Unicode 18.0) whose trailing spaces hang, a pitch of 1.2 × the size × the spacing (the last line ending at the face's descent, below ¾ of its pitch), paragraph spacing, tab stops from the inset, capitals, and table rows that grow with their text. `content_overflow` is validate-stage, once for each box. A box that shrinks text (`normAutofit`) gets PowerPoint's scale written, and reports only when 25% doesn't fit; `spAutoFit` is measured as fixed (§3, §8.6, §8.7) | `content_overflow` was render-stage and how text was measured wasn't specified; PowerPoint doesn't autofit a file it opens, so a shrinking template's text overflowed until someone edited it | lint and render fixtures (#82) |
 | C64 | In a table row, backslashes pair up before a pipe: `a\\|` ends the cell after `a\`, and `raw` keeps the `\\`; only `\|` is unescaped (§4.6) | The split read `\|` inside `\\|` as an escaped pipe, so with comrak 1.x the cells fell out of step and a cell was dropped silently; the prototype splits there but also unescapes `\\` in `raw` | parse/131 |
-| C65 | Where this document and a fixture disagree, this document decides, and the wrong side is corrected (§0.1). `validate` diagnostics come from profiles and composing, and `render` diagnostics from reading templates and serializing (§11.2) | The fixture won until the next revision, against D16; §11.2 said render diagnostics come from composing, which D15, C62 and C63 had moved to validate | — |
+| C65 | Where this document and a fixture disagree, this document decides, and the wrong side is corrected (§0.1). `validate` diagnostics come from profiles and composing, and `render` diagnostics from reading templates and serializing (§11.2) | The fixture won until the next revision, though `CLAUDE.md` said the spec decides; §11.2 said render diagnostics come from composing, which D15, C62 and C63 had moved to validate | — |
 
 0.2 also corrects 0.1's *text* in one place where the prototype was right: `---` in xlsx is ignored
 without a diagnostic (§5).
