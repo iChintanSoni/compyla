@@ -230,7 +230,8 @@ pub struct Drawn<'a> {
 }
 
 /// Visits, in document order, the text a pdf draws whose glyphs §7.5 checks: section titles, run
-/// text, cells and code blocks, each with the role and style §7.2 gives it. A heading is in the
+/// text, cells, code blocks and, at a `toc` marker, its entries (§7.3: every heading of level 1–3
+/// with a title, as plain body text), each with the role and style §7.2 gives it. A heading is in the
 /// heading font, italic at level 4; a section inside a list item or a quote is a bold paragraph of
 /// its context; a quote's own paragraphs are italic; a table's header row is bold; inline code and
 /// code blocks are in the code face. It enters sections, quotes, lists, and the bodies of
@@ -238,11 +239,44 @@ pub struct Drawn<'a> {
 /// (§1.5). Alt text, task boxes and list markers aren't visited (§7.5). Compose's view of what a
 /// pdf draws, until the flow model (#109) carries it.
 pub fn drawn<'a>(blocks: &'a [Block], visit: &mut impl FnMut(Drawn<'a>)) {
-    walk(blocks, false, false, visit);
+    let mut entries = Vec::new();
+    toc_entries(blocks, &mut entries);
+    walk(blocks, false, false, &entries, visit);
 }
 
-/// `contained`: inside a list item or a quote; `quoted`: a quote's own paragraphs.
-fn walk<'a>(blocks: &'a [Block], contained: bool, quoted: bool, visit: &mut impl FnMut(Drawn<'a>)) {
+/// The titles of a TOC's entries (§6.1, §7.3): headings of level 1–3 with a title, outside list
+/// items, quotes and the containers a pdf omits, in document order.
+fn toc_entries<'a>(blocks: &'a [Block], entries: &mut Vec<&'a [Run]>) {
+    for block in blocks {
+        match block {
+            Block::Section(section) => {
+                if section.level <= 3 && !title(&section.title).is_empty() {
+                    entries.push(&section.title);
+                }
+                toc_entries(&section.children, entries);
+            }
+            Block::Directive(d)
+                if !matches!(
+                    super::directive(&d.name),
+                    Some((DirectiveKind::Container, _))
+                ) =>
+            {
+                toc_entries(&d.children, entries)
+            }
+            _ => {}
+        }
+    }
+}
+
+/// `contained`: inside a list item or a quote; `quoted`: a quote's own paragraphs; `entries`: the
+/// TOC's entries, drawn at each `toc` marker where one can be (§6.1).
+fn walk<'a>(
+    blocks: &'a [Block],
+    contained: bool,
+    quoted: bool,
+    entries: &[&'a [Run]],
+    visit: &mut impl FnMut(Drawn<'a>),
+) {
     for block in blocks {
         let line = block.position().map(|p| p.line);
         match block {
@@ -252,7 +286,7 @@ fn walk<'a>(blocks: &'a [Block], contained: bool, quoted: bool, visit: &mut impl
                     false => (Role::Heading, false, section.level == 4),
                 };
                 runs(&section.title, role, bold, italic, line, visit);
-                walk(&section.children, contained, quoted, visit);
+                walk(&section.children, contained, quoted, entries, visit);
             }
             Block::Paragraph(paragraph) => {
                 runs(&paragraph.runs, Role::Body, false, quoted, line, visit)
@@ -267,7 +301,7 @@ fn walk<'a>(blocks: &'a [Block], contained: bool, quoted: bool, visit: &mut impl
             }
             Block::List(list) => {
                 for item in &list.items {
-                    walk(&item.children, true, false, visit);
+                    walk(&item.children, true, false, entries, visit);
                 }
             }
             Block::Code(code) => visit(Drawn {
@@ -277,13 +311,25 @@ fn walk<'a>(blocks: &'a [Block], contained: bool, quoted: bool, visit: &mut impl
                 italic: false,
                 line,
             }),
-            Block::Quote(quote) => walk(&quote.children, true, true, visit),
+            Block::Quote(quote) => walk(&quote.children, true, true, entries, visit),
+            // A misplaced `toc`, inside a list item or a quote, isn't drawn (§6.1).
+            Block::Directive(d) if d.name == "toc" && !contained => {
+                for run in entries.iter().flat_map(|entry| entry.iter()) {
+                    visit(Drawn {
+                        text: &run.text,
+                        role: Role::Body,
+                        bold: false,
+                        italic: false,
+                        line,
+                    });
+                }
+            }
             Block::Directive(d) => {
                 if !matches!(
                     super::directive(&d.name),
                     Some((DirectiveKind::Container, _))
                 ) {
-                    walk(&d.children, contained, quoted, visit);
+                    walk(&d.children, contained, quoted, entries, visit);
                 }
             }
             Block::Media(_) | Block::Break(_) => {}
@@ -348,5 +394,24 @@ mod tests {
                 ("Inside".into(), Role::Body, true, false, line(23)),
             ]
         );
+    }
+
+    #[test]
+    fn a_toc_draws_its_entries_as_plain_body_text() {
+        // Levels 1–3 with a title, before and after the marker, in body text; not level 4, not a
+        // section in a list item, not one in omitted notes. A misplaced marker draws nothing.
+        let source = "# One `x`\n\n::: toc\n:::\n\n#### Four\n\n### Three\n\n- # Listed\n\n\
+                      ::: notes\n## Hidden\n:::\n\n> <!-- toc -->\n";
+        let all = drawn_in(source);
+        let at = |line| -> Vec<_> { all.iter().filter(|d| d.4 == Some(line)).cloned().collect() };
+        assert_eq!(
+            at(3),
+            [
+                ("One ".into(), Role::Body, false, false, Some(3)),
+                ("x".into(), Role::Body, false, false, Some(3)),
+                ("Three".into(), Role::Body, false, false, Some(3)),
+            ]
+        );
+        assert!(at(16).is_empty());
     }
 }

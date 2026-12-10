@@ -1,0 +1,14 @@
+{
+  "diagnostics": [
+    {
+      "code": "glyph_missing",
+      "severity": "warning",
+      "line": 1
+    },
+    {
+      "code": "glyph_missing",
+      "severity": "warning",
+      "line": 1
+    }
+  ]
+}

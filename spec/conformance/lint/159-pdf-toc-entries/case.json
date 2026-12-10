@@ -1,0 +1,26 @@
+{
+  "description": "TOC entries are body text (§7.3), so their glyphs are checked in the body font, at the `toc` marker's block (§7.5): the heading draws 東京 in Brand Mincho, its East Asian font, which maps both, but the TOC entry draws them in Brand Sans and Carlito, which don't: one `glyph_missing` each, at the marker's line.",
+  "spec": [
+    "§7.3",
+    "§7.5",
+    "C68",
+    "C69"
+  ],
+  "oracle": "none",
+  "format": "pdf",
+  "template": "brand.potx",
+  "fonts": {
+    "Brand Display": {
+      "regular": "tiny.ttf"
+    },
+    "Brand Mincho": {
+      "regular": "mincho.ttf"
+    },
+    "Brand Sans": {
+      "regular": "tiny.ttf"
+    },
+    "Brand Naskh": {
+      "regular": "tiny.ttf"
+    }
+  }
+}
