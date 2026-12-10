@@ -238,6 +238,14 @@ name; pptx embedding is an open question.
 *Amended 2026-12-10 (markdown-spec.md C66):* docx embeds no fonts of its own; it keeps the fonts a
 template embeds, with the template's embedding settings (markdown-spec.md §6.9).
 
+*Amended 2026-12-10 (markdown-spec.md C68):* a pdf embeds every face it draws as a subset, except a
+face whose OS/2 `fsType` forbids it (restricted-licence embedding, or no subsetting), which counts
+as not found for a pdf. Its code face's stand-in is DejaVu Sans Mono, the monospace font Typst
+bundles (`typst-assets`): Consolas can't be redistributed and Carlito isn't monospaced. It is
+measured by its fixed advance (1,233/2,048 em), and lint knows its character map from a table
+generated from those files, so `glyph_missing` is found at validate in every build without carrying
+its 1.2 MB of files (markdown-spec.md §7.5).
+
 *Amended 2026-11-01 (markdown-spec.md C62):* the design in detail.
 
 - **House fonts.** The house templates name the fonts Office installs: Calibri, Calibri Light and
@@ -302,6 +310,15 @@ verified by a toolchain check before Phase C (roadmap).
 Typst runs **sandboxed** (markdown-spec.md §12.2). Document text reaches it only as data, never
 spliced into markup. Its file access exposes only the generated document, resolved assets and fonts,
 and package downloads are disabled.
+
+*Amended 2026-12-10 (markdown-spec.md C68, C69):* the Typst source is fixed for an implementation
+version and reads the composed document as data, so there is no escape function to prove. The pdf
+takes only the template's theme, a docx template's page setup and the language: its sizes and
+spacing are the house `.dotx`'s, and a docx template's styles, headers and footers don't apply. It
+is tagged (Typst's default) and claims no PDF/UA or PDF/A conformance. The Typst version belongs to
+the implementation, not the spec, and line and page breaks aren't normative. Typst doesn't report
+characters no font draws, so `glyph_missing` is found at validate from the faces measurement
+resolves, and lint and convert agree.
 
 > *Prototype difference:* `@compyla/pdf` hand-lays pages on `pdfkit` with the 14 standard PDF fonts
 > (WinAnsi only; hence ASCII task-list checkboxes), with no template binding and no font embedding.
@@ -402,7 +419,9 @@ engine) and over Office-to-PDF conversion (rejected by D4). Typst is a real type
 Apache-2.0 licensed, and a native Rust library. Cost: a large dependency, which only the full WASM
 build carries (D7), plus generating Typst markup from the composed model. **Revisit if** the
 determinism check fails. *Passed (2026-10-31):* byte-identical PDFs across separate processes, with the
-sandbox holding ([spikes/README.md](../spikes/README.md), check 2).
+sandbox holding ([spikes/README.md](../spikes/README.md), check 2). *Amended 2026-12-10
+(markdown-spec.md C68, C69):* a fixed Typst source reading the document as data; the template's theme
+only; tagged without a conformance claim; `glyph_missing` at validate. See "PDF via Typst (D13)".
 
 ### D14 — Fonts resolved ahead of render, pinned in a lockfile *(new)*
 **Chosen.** Renders must work offline and give identical bytes, and the prototype's per-render
@@ -411,7 +430,8 @@ network fetch broke both. Cost: a `fonts sync` step and a cache directory per us
 stand-in (Carlito) for measurement and pdf, in every build so `lint` agrees across hosts; the
 resolver before a template's embedded fonts; one font stack shared with Typst; measurement in
 integer font units with the viewers' features; a JSON lockfile pinning SHA-256 digests. See "Fonts
-(D14)".
+(D14)". *Amended 2026-12-10 (markdown-spec.md C68):* DejaVu Sans Mono draws code in a pdf, and a
+pdf honours a font's embedding permissions.
 
 ### D15 — Explicit compose stage; diagnostics from the composed model *(new)*
 **Chosen.** The prototype's validator and renderers each reasoned about layout separately (block
