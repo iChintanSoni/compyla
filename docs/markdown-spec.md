@@ -882,7 +882,8 @@ is kept, and sizes are in EMU at 9,525 EMU per pixel at 96 DPI, rounded down.
 
 The output has one section: the template's final body `w:sectPr`, kept whole (header and footer
 references, columns, title page, page numbering, …). Section breaks inside the template's body go
-with the body, and headers and footers only they referenced go with them (§10.4).
+with the body, and headers and footers only they referenced go with them. §10.4 lists the other
+parts of a template the output keeps, and what is removed from them. *(C70)*
 
 `page_size` (§7) sets `w:pgSz`'s width and height (A4 11,906 × 16,838, Letter 12,240 × 15,840),
 swapped where the template's page is landscape (`w:orient="landscape"`, or wider than tall), and
@@ -1820,6 +1821,16 @@ masters, layouts, headers and footers, and replaces its content. In addition:
 - The template's own body content (docx) and slides (pptx) are removed, together with every part no
   longer referenced (such as sample-slide media). A kept part's relationships to those slides go
   too, with what refers to them, as for active content below (§8.8). *(C60)*
+- Of a docx template's main document, the output keeps the final body `w:sectPr` (§6.8) and these
+  relationships, with the parts they reach: styles (and `stylesWithEffects`), numbering, settings,
+  web settings, the font table (its embedded fonts included), the theme, custom XML, footnotes and
+  endnotes, and the headers and footers the kept `w:sectPr` refers to. Everything else goes with the
+  body, unreported: comments (with their extended, ID and extensible parts, and the people part),
+  the glossary document (building blocks), and whatever only the body used. A kept footnotes or
+  endnotes part keeps only its separators (`w:type` `separator`, `continuationSeparator`,
+  `continuationNotice`); its notes are body content. A relationship of the main document that only
+  the body referred to goes unreported whatever its type, as a deck's template slides do; one
+  nothing referred to is treated as in any kept part, below. *(C70)*
 - Document properties (title, author, dates, application, company) are written from `meta` and fixed
   values (§13), never copied from the template.
 - Active and external content is removed from every kept part *(C58)*:
@@ -1833,36 +1844,86 @@ masters, layouts, headers and footers, and replaces its content. In addition:
     `hlinkshowjump`, `hlinksldjump`, `hlinkpres`, `hlinkfile`, `customshow` or `media`, then
     nothing or a query (`?…`), compared without case. A
     relationship of the hyperlink type (its type compared exactly, Transitional or Strict) is a
-    hyperlink only where hyperlinks refer to it: if anything else refers to it, it is external
+    hyperlink only where hyperlinks (those three, and `w:hyperlink` in docx) refer to it: if anything else refers to it, it is external
     content like any other;
-  - each OLE object, embedded or linked: in pptx, the graphic frame holding a `p:oleObj`;
-  - each ActiveX control (`p:control`), and a `p:controls` left with nothing else in it;
+  - each OLE object, embedded or linked: in pptx, the graphic frame holding a `p:oleObj`; in docx,
+    each `w:object` (with its preview shape) and each `w:pict` holding an `o:OLEObject` *(C70)*;
+  - each ActiveX control: `p:control`, and a `p:controls` left with nothing else in it; in docx, a
+    `w:object` or `w:pict` holding a `w:control` *(C70)*;
+  - an `o:OLEObject`, `w:objectEmbed`, `w:objectLink` or `w:control` outside those, itself *(C70)*;
   - each relationship of type `oleObject` or `control` that remains;
   - each Office add-in (a `webextension` relationship), which runs code from wherever its manifest
     names;
-  - each `vmlDrawing` relationship: in a deck, legacy VML only draws OLE objects and ActiveX
-    controls.
+  - each `vmlDrawing` relationship: a deck's legacy VML only draws OLE objects and ActiveX controls,
+    and Word writes its VML inline, where the rules here apply;
+  - in docx, each `w:altChunk` (HTML, RTF or another document Word imports on open) and each
+    `w:subDoc` (a sub-document), with its relationship (`aFChunk`, `subDocument`, whatever its
+    target) *(C70)*;
+  - in docx, each field whose type isn't allowed (below) *(C70)*;
+  - in a docx's settings, `w:attachedTemplate` with its relationship (`attachedTemplate`, whatever
+    its target) and `w:linkStyles`, which updates the styles from it on open; `w:mailMerge`, whole,
+    with its data source, connection string and query; and `w:updateFields` *(C70)*;
+  - on a VML element, an `href` attribute (a shape's hyperlink) whose destination §4.5 doesn't
+    allow, and a `src` or `o:href` attribute (an image or fill read from a location rather than the
+    package), whatever its value *(C70)*.
 
-  What refers to a removed relationship goes too. A picture's `a:blip` loses the attribute that
-  names it, and keeps an embedded image if it has one. Any other element is removed. An element is
+  **Fields** *(C70)*. A field (a `w:fldSimple`, or a complex field from its `w:fldChar` `begin` to
+  its `end`) is allowed only if its type is one of `=`, `ADVANCE`, `AUTHOR`, `AUTONUM`,
+  `AUTONUMLGL`, `AUTONUMOUT`, `BARCODE`, `BIDIOUTLINE`, `COMMENTS`, `COMPARE`, `CREATEDATE`, `DATE`,
+  `DISPLAYBARCODE`, `DOCPROPERTY`, `DOCVARIABLE`, `EDITTIME`, `EQ`, `FILENAME`, `FILESIZE`,
+  `FORMCHECKBOX`, `FORMDROPDOWN`, `FORMTEXT`, `GOTOBUTTON`, `HYPERLINK`, `IF`, `INDEX`, `INFO`,
+  `KEYWORDS`, `LASTSAVEDBY`, `LISTNUM`, `NOTEREF`, `NUMCHARS`, `NUMPAGES`, `NUMWORDS`, `PAGE`,
+  `PAGEREF`, `PRINTDATE`, `QUOTE`, `REF`, `REVNUM`, `SAVEDATE`, `SECTION`, `SECTIONPAGES`, `SEQ`,
+  `SET`, `STYLEREF`, `SUBJECT`, `SYMBOL`, `TA`, `TC`, `TEMPLATE`, `TIME`, `TITLE`, `TOA`, `TOC`,
+  `USERADDRESS`, `USERINITIALS`, `USERNAME` or `XE`, which only read the document, its properties,
+  the clock or the user's name, number things or format a result. Every other type is refused (among
+  them `DDE`, `DDEAUTO`, `INCLUDETEXT`, `INCLUDEPICTURE`, `IMPORT`, `LINK`, `EMBED`, `DATABASE`,
+  `RD`, `MACROBUTTON`, `PRINT`, `ADDIN`, `AUTOTEXT`, `GLOSSARY`, `ASK`, `FILLIN` and the mail-merge
+  fields), and so is an empty one. A `HYPERLINK` field is allowed only if its destination is one
+  §4.5 allows, or it has none and a `\l` location.
+  - A field's type is the first word of its instruction, compared without ASCII case: for a
+    `w:fldSimple`, its `w:instr`; for a complex field, the text of its `w:instrText` and
+    `w:delInstrText` from its `begin` to its `separate` (or its `end`, without one), outside the
+    fields nested there. The word ends at whitespace, `\` or `"`; an instruction that starts with
+    `=` is of type `=`. A field whose instruction starts with a nested field (its type is computed)
+    is refused, and so is a field whose instruction holds a refused field.
+  - A refused field keeps its result as text. Its field characters and its instruction (every
+    `w:instrText`, `w:delInstrText` and nested `w:fldChar` from its `begin` up to its `separate`,
+    and every run whose whole span lies between them) are removed, and its result's runs stay. One
+    without a `separate` goes from `begin` to `end`. A refused `w:fldSimple` is replaced by its
+    content.
+  - Complex fields are matched within each story: the part, and each `w:txbxContent`, on its own. A
+    `separate` or `end` with no field open, a second `separate`, or a `begin` still open at the end
+    of its story makes the render fail (`render_failed`).
+  - Each `w:dirty` attribute on a field character or a simple field is removed, as `w:updateFields`
+    is, so the output opens without asking to update fields (§6.1).
+
+  What refers to a removed relationship goes too. A picture's `a:blip`, and in docx a
+  `v:imagedata` or `v:fill`, loses the attribute that names it, and keeps an embedded image if it
+  has one; a `w:hyperlink` loses it and keeps its runs *(C70)*. Any other element is removed. An element is
   removed together with:
   - the `mc:AlternateContent` it is a branch of, since its other branches show the same content;
   - the extension (`p:ext`, `a:ext`) it is in, at any depth;
-  - the graphic frame whose payload it is (a child of `a:graphicData`), since a graphic can't be
-    empty;
+  - the graphic frame whose payload it is (a child of `a:graphicData`): a `p:graphicFrame`, or in
+    docx a `w:drawing` *(C70)*, since a graphic can't be empty;
   - the animations (`p:timing`) or transition (`p:transition`) it is part of.
 
   So are the animations of a removed shape. A relationship that only removed elements referred to is
   removed as well, and so is embedded data (`package`, `activeXControlBinary`) that nothing kept
   refers to. A part that only removed relationships reached isn't kept: an embedded object's file, a
-  control's parts, a legacy drawing. Elements are read by namespace, Transitional and Strict alike.
+  control's parts, a legacy drawing. Elements are read by namespace, Transitional and Strict alike, PresentationML and
+  WordprocessingML in any part.
 
   Each OLE object, ActiveX control, Office add-in and refused action produces one
-  `template_content_removed` (warning, advisory, render stage, without a line). So does each other
-  removed relationship of the first two kinds (an external `vmlDrawing` among them), or of type
-  `oleObject` or `control`, that none of them refers to, such as a linked image. Like every code,
-  these stop at the cap (§11.2). Every kept XML part is read, so an object, a control or an action
-  is found however it is written; a part is XML by its name, its content type, or because it
+  `template_content_removed` (warning, advisory, render stage, without a line), and so does each
+  imported document, sub-document, refused field (a refused field inside another's instruction
+  being part of that one), attached template, mail merge and VML attribute removed above *(C70)*.
+  So does each other removed relationship of the first two kinds (an external `vmlDrawing` among
+  them), or of type `oleObject`, `control`, `aFChunk`, `subDocument` or `attachedTemplate`, that
+  none of them refers to, such as a linked image. The settings' `w:linkStyles` and
+  `w:updateFields` and the fields' `w:dirty` go unreported. Like every code, these stop at the cap
+  (§11.2). Every kept XML part is read, so an object, a control, an action or a field is found
+  however it is written; a part is XML by its name, its content type, or because it
   decodes, all of it, as UTF-8 or UTF-16 text whose first character past byte order marks and whitespace is `<`. A part with nothing to remove is kept byte for byte. A kept XML
   part that isn't well-formed (anything but whitespace, comments and processing instructions outside a single root element counts, a second byte order mark included), or whose root element would
   be removed, makes the render fail (`render_failed`), unless validation already refused the
