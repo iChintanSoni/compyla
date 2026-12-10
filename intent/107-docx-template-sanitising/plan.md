@@ -23,6 +23,9 @@ Two details the plan settles, written back into `spec.md` in the plan's commit:
 - R9's "every run wholly between" is the runs whose whole span lies strictly between the field's
   `begin` and its `separate` (or `end`), plus every `w:instrText`, `w:delInstrText` and nested
   `w:fldChar` from the `begin` up to the `separate`, wherever its run starts.
+- Found while implementing: a text box written in both branches of an `mc:AlternateContent`
+  reported its field twice. Fields and VML attributes are now reported for the alternate's branch
+  with the most of them (the first on a tie), as an object in one is reported once (§10.4, R9).
 
 ## Files that change
 

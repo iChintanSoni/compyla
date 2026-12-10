@@ -1919,6 +1919,8 @@ masters, layouts, headers and footers, and replaces its content. In addition:
   `template_content_removed` (warning, advisory, render stage, without a line), and so does each
   imported document, sub-document, refused field (a refused field inside another's instruction
   being part of that one), attached template, mail merge and VML attribute removed above *(C70)*.
+  Fields and VML attributes in the branches of an `mc:AlternateContent` are reported for the branch
+  with the most of them (the first, on a tie), since its branches show the same content.
   So does each other removed relationship of the first two kinds (an external `vmlDrawing` among
   them), or of type `oleObject`, `control`, `aFChunk`, `subDocument` or `attachedTemplate`, that
   none of them refers to, such as a linked image. The settings' `w:linkStyles` and

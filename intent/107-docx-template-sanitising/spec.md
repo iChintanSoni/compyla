@@ -76,7 +76,9 @@ the document.**
   wherever its run starts, and every run whose whole span lies between them), are removed; the runs of its result stay as plain text. A complex field
   without a `separate` has no result and goes from `begin` to `end`. A refused `w:fldSimple` is
   replaced by its content. One `template_content_removed` per refused field, naming its type; a
-  refused field inside another refused field's instruction is part of that one.
+  refused field inside another refused field's instruction is part of that one. Fields (and R12's
+  VML attributes) in the branches of an `mc:AlternateContent` are reported for the branch with the
+  most of them, the first on a tie, as an object in one is reported once.
 - **R10. Field structure.** Complex fields are matched within each story: the part, and each
   `w:txbxContent` (a text box), on its own. A `separate` or `end` with no open field, a second
   `separate`, or a `begin` left open at the end of its story makes the render fail
