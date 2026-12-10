@@ -196,15 +196,23 @@ fn points(value: f64) -> Value {
     }
 }
 
-/// A length in twips as points; `default` where it is missing or out of range. A page size must be
-/// positive; a margin may be zero.
-fn twips(element: Option<&Element>, attribute: &str, default: f64, positive: bool) -> Value {
-    let value = element
-        .and_then(|e| e.attr_ns(MAIN_W, attribute))
-        .and_then(|v| v.parse::<f64>().ok())
-        .filter(|v| v.is_finite() && (*v > 0.0 || (!positive && *v == 0.0)))
-        .unwrap_or(default);
-    points(value / 20.0)
+/// An element's lengths in twips, or `None` unless every one is present and in range: a page size
+/// must be positive, a margin may be zero. An element counts only when complete (§6.8, §10.5, C67).
+fn lengths<const N: usize>(
+    element: Option<&Element>,
+    attributes: [&str; N],
+    positive: bool,
+) -> Option<[f64; N]> {
+    let element = element?;
+    let mut values = [0.0; N];
+    for (value, attribute) in values.iter_mut().zip(attributes) {
+        *value = element
+            .attr_ns(MAIN_W, attribute)?
+            .parse::<f64>()
+            .ok()
+            .filter(|v| v.is_finite() && (*v > 0.0 || (!positive && *v == 0.0)))?;
+    }
+    Some(values)
 }
 
 fn docx(
@@ -255,23 +263,27 @@ fn docx(
         }
     }
 
-    // The final section's page setup; Word's defaults (Letter, 1-inch margins) where it is silent.
+    // The final section's page setup. Where it gives no complete size or margins, those the output
+    // uses: A4 and 1,440 twips (§6.8, §10.5, C67), not Word's Letter.
     // The body can be large, so only the section is read into a tree.
     let path = [(MAIN_W, "document"), (MAIN_W, "body"), (MAIN_W, "sectPr")];
     let section = template.find_last(main, &path)?;
     let size = section.as_ref().and_then(|s| s.child(MAIN_W, "pgSz"));
     let margins = section.as_ref().and_then(|s| s.child(MAIN_W, "pgMar"));
+    let [width, height] = lengths(size, ["w", "h"], true).unwrap_or([11_906.0, 16_838.0]);
+    let [top, right, bottom, left] =
+        lengths(margins, ["top", "right", "bottom", "left"], false).unwrap_or([1_440.0; 4]);
     report.insert("styles".into(), Value::Array(styles));
     report.insert(
         "page".into(),
         json!({
-            "width": twips(size, "w", 12_240.0, true),
-            "height": twips(size, "h", 15_840.0, true),
+            "width": points(width / 20.0),
+            "height": points(height / 20.0),
             "margins": {
-                "top": twips(margins, "top", 1_440.0, false),
-                "right": twips(margins, "right", 1_440.0, false),
-                "bottom": twips(margins, "bottom", 1_440.0, false),
-                "left": twips(margins, "left", 1_440.0, false),
+                "top": points(top / 20.0),
+                "right": points(right / 20.0),
+                "bottom": points(bottom / 20.0),
+                "left": points(left / 20.0),
             },
         }),
     );
