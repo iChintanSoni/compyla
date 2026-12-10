@@ -80,7 +80,7 @@ Prototype (Node ≥ 26, pnpm 11): `pnpm install`, `pnpm build`, `pnpm test`, `pn
 - **`main` is protected by a ruleset:** changes arrive only through pull requests, merged by rebase
   (the only method allowed), so history stays linear. Review threads must be resolved, and
   `Rust result`, `Toolchain result` and `test (26)` must pass. The branch must be up to date with
-  `main`: rebase it on `git fetch origin main` when `main` has moved and push with
+  `main`: when `main` has moved, run `git fetch origin main`, rebase on `origin/main` and push with
   `--force-with-lease --force-if-includes`; never merge `main` in. Commits are signed on the branch
   and land unsigned on `main`, since GitHub can't sign a rebase merge (#130). Never pass
   `--no-gpg-sign` or `-c commit.gpgsign=false`: if signing fails, stop and ask.
