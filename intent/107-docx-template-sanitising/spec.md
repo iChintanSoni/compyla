@@ -219,3 +219,18 @@ Each was put to the user on 2026-12-10, who accepted the recommendation:
   `Normal.dotm` by a local path, produce one `template_content_removed`. **VML `src` and `o:href`
   (R12)** are removed whether or not Word fetches from them. *Accepted: report it, as C58 reports
   every removed external target; remove the VML locations.*
+
+## Review changes
+
+The review of #155 found four gaps, fixed in §10.4 and the code, and two the user decided
+(2026-12-10):
+- A field is refused when what Word reads of it depends on what the sanitiser can't see: a field
+  character or instruction text in an `mc:AlternateContent` branch, an element of another namespace
+  or a revision, or plain text in its instruction (R8).
+- A `HYPERLINK` holding any nested field is refused: the nested result can be its destination (R7).
+- Unwrapping a refused `w:fldSimple` that is a part's root fails the render, as removing it would.
+- Objects and controls are found outside text boxes only, and alternates' reports are chosen at
+  every level of nesting.
+- *The user's decisions:* form fields' `w:entryMacro` and `w:exitMacro` are removed and reported;
+  the settings' `w:saveThroughXslt` (with `w:useXSLTWhenSaving`) and the web settings'
+  `w:frameset` are removed whatever they target, each reported once.

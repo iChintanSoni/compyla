@@ -126,7 +126,7 @@ prototype.
 | C67 | Task items are ☑/☐ in every format, and `inspect_template` reports a docx template's missing page size or margins as the output's A4 and 72 pt, each element counting only when complete, top and bottom margins possibly negative, and margins only when they leave room for text (§6, §6.8, §10.5) | §6 said ☐/☒ while §8.8 said ☑/☐; inspect reported Word's Letter with 1-inch margins while the output used A4, mixed a template's partial values with defaults, refused negative margins and reported margins wider than the page | inspect/104, inspect/114–117 |
 | C68 | §7 specifies the pdf output: the house `.dotx`'s sizes and spacing in points with the template's theme fonts and colours, nothing else of a template but a docx's page setup and the language; DejaVu Sans Mono drawing code; no headers, footers or page numbers; a TOC with page numbers; tagged, without a conformance claim; fixed metadata; only the families a pdf draws checked, an unresolved one drawn with Carlito, a missing bold or italic reported, and a font a pdf may not embed refused; Typst given data only (§3, §5, §7, §10.4, §12.2) | §7 said only "same as docx, via Typst, fonts and colors from the template's theme tokens", leaving the renderer to invent the rest; a pdf from a pptx template checked typefaces it never draws | lint/146, lint/154–159; render fixtures in #108 |
 | C69 | `glyph_missing` is validate-stage, found from the faces measurement resolves, once per distinct character at the first block drawing it, so `lint --strict` agrees with `convert --strict` (§7.5, §11.2) | Render-stage, found in Typst's laid-out document, so lint could pass what convert blocked, against C40 | lint/151–153, lint/157–159 |
-| C70 | A docx template is sanitised as a deck is: the output keeps its final section, styles, numbering, settings, web settings, font table, theme, custom XML, notes' separators and the headers and footers that section refers to, and drops the rest with the body, unreported; OLE objects and controls in `w:object` and `w:pict`, imported content (`w:altChunk`) and sub-documents go; a field stays only if its type is on an allowlist, a refused one keeping its result as text, and fields that don't balance fail the render; `w:hyperlink`, VML image data and VML links are read as C58 reads DrawingML's; the settings lose an attached template, mail merge and `w:updateFields`; each removal reported once as `template_content_removed` (§6.8, §10.4) | §10.4's rules named PresentationML only, so a Word template's objects, controls, imported content, fields and settings had no rule and the sanitiser found none of them | render fixture in #108 |
+| C70 | A docx template is sanitised as a deck is: the output keeps its final section, styles, numbering, settings, web settings, font table, theme, custom XML, notes' separators and the headers and footers that section refers to, and drops the rest with the body, unreported; OLE objects and controls in `w:object` and `w:pict`, imported content (`w:altChunk`) and sub-documents go; a field stays only if its type is on an allowlist and Word reads its instruction as the sanitiser does, a refused one keeping its result as text, and fields that don't balance fail the render; `w:hyperlink`, VML image data and VML links are read as C58 reads DrawingML's; form fields lose their macros; the settings lose an attached template, mail merge, a transform on saving and `w:updateFields`, and the web settings a frame set; each removal reported once as `template_content_removed` (§6.8, §10.4) | §10.4's rules named PresentationML only, so a Word template's objects, controls, imported content, fields and settings had no rule and the sanitiser found none of them | render fixture in #108 |
 
 0.2 also corrects 0.1's *text* in one place where the prototype was right: `---` in xlsx is ignored
 without a diagnostic (§5).
@@ -1848,9 +1848,10 @@ masters, layouts, headers and footers, and replaces its content. In addition:
     hyperlink only where hyperlinks (those three, and `w:hyperlink` in docx) refer to it: if anything else refers to it, it is external
     content like any other;
   - each OLE object, embedded or linked: in pptx, the graphic frame holding a `p:oleObj`; in docx,
-    each `w:object` (with its preview shape) and each `w:pict` holding an `o:OLEObject` *(C70)*;
+    each `w:object` (with its preview shape) and each `w:pict` holding an `o:OLEObject` outside its
+    text boxes *(C70)*;
   - each ActiveX control: `p:control`, and a `p:controls` left with nothing else in it; in docx, a
-    `w:object` or `w:pict` holding a `w:control` *(C70)*;
+    `w:object` or `w:pict` holding a `w:control` outside its text boxes *(C70)*;
   - an `o:OLEObject`, `w:objectEmbed`, `w:objectLink` or `w:control` outside those, itself *(C70)*;
   - each relationship of type `oleObject` or `control` that remains;
   - each Office add-in (a `webextension` relationship), which runs code from wherever its manifest
@@ -1860,10 +1861,13 @@ masters, layouts, headers and footers, and replaces its content. In addition:
   - in docx, each `w:altChunk` (HTML, RTF or another document Word imports on open) and each
     `w:subDoc` (a sub-document), with its relationship (`aFChunk`, `subDocument`, whatever its
     target) *(C70)*;
-  - in docx, each field whose type isn't allowed (below) *(C70)*;
+  - in docx, each field whose type isn't allowed (below), and each form field's entry and exit macro
+    (`w:entryMacro`, `w:exitMacro`), which Word runs from wherever it finds the macro *(C70)*;
   - in a docx's settings, `w:attachedTemplate` with its relationship (`attachedTemplate`, whatever
     its target) and `w:linkStyles`, which updates the styles from it on open; `w:mailMerge`, whole,
-    with its data source, connection string and query; and `w:updateFields` *(C70)*;
+    with its data source, connection string and query; `w:saveThroughXslt`, a transform applied on
+    saving, with `w:useXSLTWhenSaving`, whatever its target; and `w:updateFields`; in its web
+    settings, `w:frameset`, whole, which loads other documents *(C70)*;
   - on a VML element, an `href` attribute (a shape's hyperlink) whose destination §4.5 doesn't
     allow, and a `src` or `o:href` attribute (an image or fill read from a location rather than the
     package), whatever its value *(C70)*.
@@ -1887,7 +1891,13 @@ masters, layouts, headers and footers, and replaces its content. In addition:
     `w:delInstrText` from its `begin` to its `separate` (or its `end`, without one), outside the
     fields nested there. The word ends at whitespace, `\` or `"`; an instruction that starts with
     `=` is of type `=`. A field whose instruction starts with a nested field (its type is computed)
-    is refused, and so is a field whose instruction holds a refused field.
+    is refused, and so is a field whose instruction holds a refused field, and a `HYPERLINK` whose
+    instruction holds any nested field.
+  - A field is refused when what Word reads of it depends on what the sanitiser can't see: a field
+    character or an instruction text inside anything but WordprocessingML elements (an
+    `mc:AlternateContent` branch, an element of another namespace) or inside a revision (`w:ins`,
+    `w:del`, `w:moveFrom`, `w:moveTo`), up to its story; or a `w:t` or `w:delText` in its
+    instruction, outside a nested field's result.
   - A refused field keeps its result as text. Its field characters and its instruction (every
     `w:instrText`, `w:delInstrText` and nested `w:fldChar` from its `begin` up to its `separate`,
     and every run whose whole span lies between them) are removed, and its result's runs stay. One
@@ -1918,18 +1928,19 @@ masters, layouts, headers and footers, and replaces its content. In addition:
   Each OLE object, ActiveX control, Office add-in and refused action produces one
   `template_content_removed` (warning, advisory, render stage, without a line), and so does each
   imported document, sub-document, refused field (a refused field inside another's instruction
-  being part of that one), attached template, mail merge and VML attribute removed above *(C70)*.
-  Fields and VML attributes in the branches of an `mc:AlternateContent` are reported for the branch
-  with the most of them (the first, on a tie), since its branches show the same content.
+  being part of that one), form field macro, attached template, mail merge, transform, frame set
+  and VML attribute removed above *(C70)*. Fields and VML attributes in the branches of an
+  `mc:AlternateContent` are reported for the branch with the most of them (the first, on a tie),
+  at every level of nesting, since its branches show the same content.
   So does each other removed relationship of the first two kinds (an external `vmlDrawing` among
   them), or of type `oleObject`, `control`, `aFChunk`, `subDocument` or `attachedTemplate`, that
-  none of them refers to, such as a linked image. The settings' `w:linkStyles` and
-  `w:updateFields` and the fields' `w:dirty` go unreported. Like every code, these stop at the cap
+  none of them refers to, such as a linked image. The settings' `w:linkStyles`,
+  `w:useXSLTWhenSaving` and `w:updateFields` and the fields' `w:dirty` go unreported. Like every code, these stop at the cap
   (§11.2). Every kept XML part is read, so an object, a control, an action or a field is found
   however it is written; a part is XML by its name, its content type, or because it
   decodes, all of it, as UTF-8 or UTF-16 text whose first character past byte order marks and whitespace is `<`. A part with nothing to remove is kept byte for byte. A kept XML
   part that isn't well-formed (anything but whitespace, comments and processing instructions outside a single root element counts, a second byte order mark included), or whose root element would
-  be removed, makes the render fail (`render_failed`), unless validation already refused the
+  be removed (or, a refused simple field, replaced by its content), makes the render fail (`render_failed`), unless validation already refused the
   template for it (`template_invalid`).
 
   Text from a template (a target, a type, a part name, a parser's reason) appears in any message
