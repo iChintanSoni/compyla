@@ -1,0 +1,11 @@
+{
+  "description": "Margins that leave no room for text on the page don't count, and the margins fall back whole to 72 pt.",
+  "spec": [
+    "§6.8",
+    "§10.5",
+    "§12.1",
+    "C67"
+  ],
+  "oracle": "none",
+  "template": "template.docx"
+}

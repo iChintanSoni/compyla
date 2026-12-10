@@ -165,7 +165,8 @@ fn page_geometry(input: &Input<'_>, out: &mut Sink) {
 }
 
 /// §6.2: fragment links resolve to heading slugs. Slugs are assigned to every section in document
-/// order; sections inside list items and quotes take a slug but aren't targets (§5).
+/// order; sections inside list items and quotes take a slug but aren't targets (§5), nor do sections
+/// inside a container the profile omits (§6.2, C66).
 fn anchors(input: &Input<'_>, format: Format, out: &mut Sink) {
     let mut slugger = Slugger::new();
     let mut targets = Vec::new();
@@ -188,7 +189,15 @@ fn collect(blocks: &[Block], targetable: bool, slugger: &mut Slugger, targets: &
                 }
                 collect(&section.children, targetable, slugger, targets);
             }
-            Block::Directive(d) => collect(&d.children, targetable, slugger, targets),
+            // A container docx and pdf omit (`notes`) isn't in the output: its sections take slugs
+            // (§4.5 assigns them over the whole IR) but aren't targets (§6.2, C66).
+            Block::Directive(d) => {
+                let omitted = matches!(
+                    super::directive(&d.name),
+                    Some((DirectiveKind::Container, _))
+                );
+                collect(&d.children, targetable && !omitted, slugger, targets)
+            }
             Block::Quote(q) => collect(&q.children, false, slugger, targets),
             Block::List(l) => {
                 for item in &l.items {

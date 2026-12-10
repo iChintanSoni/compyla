@@ -1,0 +1,10 @@
+{
+  "description": "A heading inside a container docx omits (notes) is not a link target: a fragment matching only its slug is unresolved.",
+  "spec": [
+    "§1.5",
+    "§6.2",
+    "C66"
+  ],
+  "oracle": "corrected",
+  "format": "docx"
+}
