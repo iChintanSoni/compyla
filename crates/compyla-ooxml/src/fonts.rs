@@ -94,6 +94,58 @@ pub fn families(template: &Template) -> Result<Vec<String>, Invalid> {
     Ok(families.list)
 }
 
+/// A theme's heading (major) and body (minor) typefaces, each Latin, East Asian and complex script,
+/// as the theme names them (§7.1, §7.5, C68). A blank Latin typeface is Office's (Calibri Light,
+/// Calibri); a blank East Asian or complex one stays blank, meaning the Latin one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ThemeFonts {
+    pub major: [String; 3],
+    pub minor: [String; 3],
+}
+
+impl ThemeFonts {
+    /// The house theme's (§7.1): Calibri Light and Calibri.
+    pub fn house() -> ThemeFonts {
+        let only = |latin: &str| [latin.to_string(), String::new(), String::new()];
+        ThemeFonts {
+            major: only("Calibri Light"),
+            minor: only("Calibri"),
+        }
+    }
+
+    /// The template's theme fonts (its main part's theme, or a pptx's first master's), or `None`
+    /// where it has no theme (`no_theme`). Unlike a workbook's tokens (§9.2), a long name is kept.
+    pub fn of(template: &Template) -> Result<Option<ThemeFonts>, Invalid> {
+        let Some(theme) = theme(template)? else {
+            return Ok(None);
+        };
+        let scheme = theme.path(&[(MAIN_A, "themeElements"), (MAIN_A, "fontScheme")]);
+        let group = |group: &str, default: &str| {
+            let typeface = |slot: &str| {
+                scheme
+                    .and_then(|s| s.path(&[(MAIN_A, group), (MAIN_A, slot)]))
+                    .and_then(|font| font.attr("typeface"))
+                    .unwrap_or_default()
+                    .to_string()
+            };
+            let latin = typeface("latin");
+            [
+                if latin.trim().is_empty() {
+                    default.to_string()
+                } else {
+                    latin
+                },
+                typeface("ea"),
+                typeface("cs"),
+            ]
+        };
+        Ok(Some(ThemeFonts {
+            major: group("majorFont", "Calibri Light"),
+            minor: group("minorFont", "Calibri"),
+        }))
+    }
+}
+
 #[derive(Default)]
 struct Families {
     list: Vec<String>,
@@ -165,13 +217,22 @@ pub fn pptx_embedded(template: &Template) -> Result<HashSet<String>, Invalid> {
         .collect())
 }
 
-/// The regular fonts a docx template embeds (`w:embedRegular` in its font table), by family. They're
-/// read whatever the font resolver finds, so an unreadable font table makes the template invalid
-/// either way (§3).
+/// The fonts a docx template embeds (`w:embedRegular`, `w:embedBold`, `w:embedItalic` and
+/// `w:embedBoldItalic` in its font table), by family and style. They're read whatever the font
+/// resolver finds, so an unreadable font table makes the template invalid either way (§3).
 #[derive(Default)]
 pub struct Embedded<'t> {
-    fonts: HashMap<String, EmbeddedFont<'t>>,
+    /// Keyed by the family's ASCII-lowercase form and the style's index in [`EMBEDS`].
+    fonts: HashMap<(String, usize), EmbeddedFont<'t>>,
 }
+
+/// A font table entry's embedding elements, by style: regular, bold, italic, bold italic.
+const EMBEDS: [&str; 4] = [
+    "embedRegular",
+    "embedBold",
+    "embedItalic",
+    "embedBoldItalic",
+];
 
 /// A font a docx template embeds: its bytes as stored, and the key that de-obfuscates them where
 /// its content type says they're obfuscated.
@@ -201,11 +262,13 @@ impl<'t> Embedded<'t> {
             .filter(|r| !r.external)
             .map(|r| (r.id, r.target))
             .collect();
-        for font in table.children_named(MAIN_W, "font") {
-            let (Some(name), Some(embed)) = (
-                font.attr_ns(MAIN_W, "name"),
-                font.child(MAIN_W, "embedRegular"),
-            ) else {
+        for (font, (style, element)) in table
+            .children_named(MAIN_W, "font")
+            .flat_map(|font| EMBEDS.iter().enumerate().map(move |style| (font, style)))
+        {
+            let (Some(name), Some(embed)) =
+                (font.attr_ns(MAIN_W, "name"), font.child(MAIN_W, element))
+            else {
                 continue;
             };
             let Some(target) = embed.attr_ns(REL_NS, "id").and_then(|id| targets.get(id)) else {
@@ -224,10 +287,10 @@ impl<'t> Embedded<'t> {
                 },
                 false => None,
             };
-            // The first a family's name embeds wins.
+            // The first a family's name embeds in a style wins.
             embedded
                 .fonts
-                .entry(name.to_ascii_lowercase())
+                .entry((name.to_ascii_lowercase(), style))
                 .or_insert(EmbeddedFont { stored, key });
         }
         Ok(embedded)
@@ -235,7 +298,15 @@ impl<'t> Embedded<'t> {
 
     /// The regular font embedded for `family`, compared by its ASCII-lowercase form.
     pub fn regular(&self, family: &str) -> Option<EmbeddedFont<'t>> {
-        self.fonts.get(&family.to_ascii_lowercase()).copied()
+        self.style(family, false, false)
+    }
+
+    /// The font embedded for `family` in a style, compared by its ASCII-lowercase form.
+    pub fn style(&self, family: &str, bold: bool, italic: bool) -> Option<EmbeddedFont<'t>> {
+        let style = usize::from(bold) + 2 * usize::from(italic);
+        self.fonts
+            .get(&(family.to_ascii_lowercase(), style))
+            .copied()
     }
 }
 
@@ -357,5 +428,9 @@ mod tests {
         let embedded = Embedded::read(&docx).unwrap();
         assert!(embedded.regular("BRAND SERIF").is_some());
         assert!(embedded.regular("Brand Body").is_none());
+        // Each style on its own: Brand Sans embeds regular and bold, not italic.
+        assert!(embedded.style("brand sans", true, false).is_some());
+        assert!(embedded.style("Brand Sans", false, true).is_none());
+        assert!(embedded.style("Brand Serif", true, false).is_none());
     }
 }

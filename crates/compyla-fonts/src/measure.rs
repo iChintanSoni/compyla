@@ -9,6 +9,7 @@ use unicode_script::Script;
 
 use crate::chars::{self, Class};
 use crate::face::{Face, Style, carlito};
+use crate::mono;
 
 /// Consolas's advance, in its units per em (§3).
 const CONSOLAS_ADVANCE: i64 = 1126;
@@ -21,6 +22,9 @@ pub enum Font<'a> {
     /// Consolas without a font file (§3): each character advances 1,126/2,048 em, a Wide or
     /// Fullwidth one 1 em, and one in the zero-advance set nothing. It maps every character.
     Consolas,
+    /// DejaVu Sans Mono without its files, in a style: the pdf stand-in for Consolas (§3, §7.5,
+    /// C68). It maps what its fonts map, and advances like `Consolas`, at 1,233/2,048 em.
+    Mono(Style),
 }
 
 /// Consolas's `usWinAscent` and `usWinDescent` (§3), for the stand-in without a font.
@@ -32,6 +36,7 @@ impl Font<'_> {
         match self {
             Font::Face(face) => face.ascent_descent(),
             Font::Consolas => CONSOLAS_ASCENT_DESCENT,
+            Font::Mono(_) => mono::ASCENT_DESCENT,
         }
     }
 
@@ -39,6 +44,7 @@ impl Font<'_> {
         match (self, other) {
             (Font::Face(a), Font::Face(b)) => std::ptr::eq(*a, *b),
             (Font::Consolas, Font::Consolas) => true,
+            (Font::Mono(a), Font::Mono(b)) => a == b,
             _ => false,
         }
     }
@@ -132,6 +138,7 @@ impl<'a> Shapers<'a> {
         match font {
             Font::Face(face) => self.get(face).glyph_index(c).is_some_and(|g| g.0 != 0),
             Font::Consolas => true,
+            Font::Mono(style) => mono::maps(style, c),
         }
     }
 
@@ -145,16 +152,22 @@ impl<'a> Shapers<'a> {
 
 /// The font for a character of `class` (§3): the run's font for the class, else the first of its
 /// latin, East Asian and complex fonts, then Carlito, that maps it.
-fn pick<'a>(shapers: &mut Shapers<'a>, run: &Run<'a>, c: char, class: Class) -> Pick<'a> {
-    let primary = class_font(run, class);
+fn pick<'a>(
+    shapers: &mut Shapers<'a>,
+    fonts: &Fonts<'a>,
+    style: Style,
+    c: char,
+    class: Class,
+) -> Pick<'a> {
+    let primary = class_font(fonts, class);
     if shapers.maps(primary, c) {
         return Pick::Font(primary);
     }
     let fallbacks = [
-        Some(run.fonts.latin),
-        run.fonts.east_asian,
-        run.fonts.complex,
-        Some(Font::Face(carlito(run.style))),
+        Some(fonts.latin),
+        fonts.east_asian,
+        fonts.complex,
+        Some(Font::Face(carlito(style))),
     ];
     fallbacks
         .into_iter()
@@ -163,11 +176,11 @@ fn pick<'a>(shapers: &mut Shapers<'a>, run: &Run<'a>, c: char, class: Class) -> 
         .map_or(Pick::Unmapped, Pick::Font)
 }
 
-fn class_font<'a>(run: &Run<'a>, class: Class) -> Font<'a> {
+fn class_font<'a>(fonts: &Fonts<'a>, class: Class) -> Font<'a> {
     match class {
-        Class::Latin => run.fonts.latin,
-        Class::EastAsian => run.fonts.east_asian.unwrap_or(run.fonts.latin),
-        Class::Complex => run.fonts.complex.unwrap_or(run.fonts.latin),
+        Class::Latin => fonts.latin,
+        Class::EastAsian => fonts.east_asian.unwrap_or(fonts.latin),
+        Class::Complex => fonts.complex.unwrap_or(fonts.latin),
     }
 }
 
@@ -186,6 +199,26 @@ impl<'a> Measurer<'a> {
     /// The width of `run` in EMU (§3), as [`measure`] gives it.
     pub fn measure(&mut self, run: &Run<'a>) -> i64 {
         width(&mut self.shapers, run)
+    }
+
+    /// The characters of `text` that no font of the chain `fonts` gives, with Carlito in `style`
+    /// last, maps (§3, §7.5), each occurrence in order: what a pdf reports as `glyph_missing`
+    /// (C69). Characters that advance nothing are exempt, and a line break or a tab is layout.
+    pub fn unmapped(&mut self, text: &str, fonts: Fonts<'a>, style: Style) -> Vec<char> {
+        let plain: Vec<char> = text.chars().collect();
+        let classes = chars::classes(&plain);
+        plain
+            .iter()
+            .zip(classes)
+            .filter(|&(&c, _)| !chars::advances_nothing(c) && c != '\n' && c != '\t')
+            .filter(|&(&c, class)| {
+                matches!(
+                    pick(&mut self.shapers, &fonts, style, c, class),
+                    Pick::Unmapped
+                )
+            })
+            .map(|(&c, _)| c)
+            .collect()
     }
 
     /// How many faces it has parsed for shaping, and keeps.
@@ -214,7 +247,7 @@ fn width<'a>(shapers: &mut Shapers<'a>, run: &Run<'a>) -> i64 {
     let mut picks: Vec<Pick<'a>> = plain
         .iter()
         .zip(&classes)
-        .map(|(&c, &class)| pick(shapers, run, c, class))
+        .map(|(&c, &class)| pick(shapers, &run.fonts, run.style, c, class))
         .collect();
     for (i, &base) in bases.iter().enumerate() {
         if base != i {
@@ -278,11 +311,12 @@ fn width<'a>(shapers: &mut Shapers<'a>, run: &Run<'a>) -> i64 {
                 level(start),
                 run,
             ),
-            Pick::Font(Font::Consolas) => consolas(text, piece_size),
+            Pick::Font(Font::Consolas) => fixed(text, piece_size, CONSOLAS_ADVANCE, CONSOLAS_UNITS),
+            Pick::Font(Font::Mono(_)) => fixed(text, piece_size, mono::ADVANCE, mono::UNITS),
             Pick::Unmapped => {
-                let space = match class_font(run, classes[start]) {
+                let space = match class_font(&run.fonts, classes[start]) {
                     Font::Face(face) => shapers.space(face).map(|a| (a, face.units_per_em())),
-                    Font::Consolas => None,
+                    Font::Consolas | Font::Mono(_) => None,
                 };
                 unmapped(plain[start], space, piece_size)
             }
@@ -371,21 +405,22 @@ fn shaped(
     scale(units, size, units_per_em)
 }
 
-/// A piece in Consolas without a font file (§3).
-fn consolas(text: &str, size: i64) -> i64 {
-    let units = text
+/// A piece in a monospace font without its file, `advance` of `units` per em: Consolas, or
+/// DejaVu Sans Mono in a pdf (§3, §7.5).
+fn fixed(text: &str, size: i64, advance: i64, units: i64) -> i64 {
+    let total = text
         .chars()
         .map(|c| {
             if chars::advances_nothing(c) {
                 0
             } else if chars::is_wide(c) {
-                CONSOLAS_UNITS
+                units
             } else {
-                CONSOLAS_ADVANCE
+                advance
             }
         })
-        .sum();
-    scale(units, size, CONSOLAS_UNITS)
+        .sum::<i64>();
+    scale(total, size, units)
 }
 
 /// A character no face maps (§3), measured on its own: nothing for the zero-advance set, 1 em if
@@ -511,6 +546,48 @@ mod tests {
             measure(&run("abcd漢\u{0301}", fonts)),
             (4 * 1126 + 2048) * 12 * PT / 2048
         );
+    }
+
+    #[test]
+    fn mono_advances_dejavu_sans_monos_width() {
+        let fonts = Fonts {
+            latin: Font::Mono(Style::Regular),
+            east_asian: None,
+            complex: None,
+        };
+        // Four characters at 1,233/2,048 em; 漢, which it doesn't map nor Carlito, at 1 em.
+        assert_eq!(
+            measure(&run("abcd漢", fonts)),
+            (4 * 1233) * 12 * PT / 2048 + 12 * PT
+        );
+        assert_eq!(Font::Mono(Style::Bold).ascent_descent(), (1901, 483));
+    }
+
+    #[test]
+    fn unmapped_lists_what_no_font_of_the_chain_maps() {
+        let mono = Fonts {
+            latin: Font::Mono(Style::Regular),
+            east_asian: None,
+            complex: None,
+        };
+        let mut measurer = Measurer::new();
+        // ☐ is DejaVu Sans Mono's, not Carlito's; 東 and 😀 are neither's. A combining mark, a
+        // zero-width space, a line break and a tab are exempt.
+        assert_eq!(
+            measurer.unmapped(
+                "a☐東e\u{0301}\u{200B}\n\t😀東",
+                carlito_fonts(),
+                Style::Regular
+            ),
+            ['☐', '東', '😀', '東']
+        );
+        assert_eq!(measurer.unmapped("a☐東", mono, Style::Regular), ['東']);
+        // The Oblique face lacks ☐.
+        let oblique = Fonts {
+            latin: Font::Mono(Style::Italic),
+            ..mono
+        };
+        assert_eq!(measurer.unmapped("☐", oblique, Style::Italic), ['☐']);
     }
 
     #[test]

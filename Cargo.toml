@@ -32,6 +32,8 @@ unicode-bidi = "0.3.18"
 unicode-script = "0.5.9"
 # Line breaks (UAX #14) and grapheme clusters (UAX #29), as the pinned typst finds them (D14).
 icu_segmenter = { version = "2.4.0", default-features = false, features = ["compiled_data"] }
+# The pinned typst's bundled fonts: DejaVu Sans Mono draws code in a pdf (markdown-spec.md §7.5).
+typst-assets = { version = "=0.15.1", features = ["fonts"] }
 comrak = { version = "1.4", default-features = false }
 saphyr-parser = "0.4"
 serde = { version = "1", features = ["derive"] }

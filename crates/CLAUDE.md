@@ -28,8 +28,10 @@ root `CLAUDE.md`.
 - **`compyla-fonts`** reads font faces safely from bytes and measures text (§3, C62, D14). It does
   no I/O either: font bytes come from the font resolver or a template. It bundles Carlito, the
   stand-in for Calibri, unmodified under the OFL (`fonts/README.md`), and its Unicode tables come
-  from `unicode/make_tables.py`. Line breaks and grapheme clusters come from `icu_segmenter`, the
-  crate Typst uses. A `Measurer` keeps the faces it parses across a document's runs. Its committed
+  from `unicode/make_tables.py`. In a pdf, Consolas's stand-in is DejaVu Sans Mono (`Font::Mono`),
+  known only by the characters it maps (`unicode/make_coverage.py`, from `typst-assets`' files,
+  which `mono.rs` tests it against) and its fixed advance. Line breaks and grapheme clusters come
+  from `icu_segmenter`, the crate Typst uses. A `Measurer` keeps the faces it parses across a document's runs. Its committed
   widths (`tests/golden.rs`) must hold natively and on wasm32 alike.
 - **`compyla-ooxml`** provides:
   - the deterministic zip writer (fixed timestamps and order, pure-Rust DEFLATE);
@@ -50,6 +52,8 @@ root `CLAUDE.md`.
 - **`compyla`** (the facade) provides `parse`, `lint`, `convert` and `inspect_template`. It also
   handles:
   - template resolution, reading and acceptance (§10.2–§10.4);
+  - fonts at the validate stage: `font_unresolved` for docx and pptx, and in `pdf.rs` a pdf's
+    fonts and `glyph_missing` (§7.5), over the text `validate::flow::drawn` says a pdf draws;
   - format resolution;
   - strict escalation, diagnostic ordering and the cap (§11);
   - blocking decisions.

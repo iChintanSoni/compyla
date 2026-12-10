@@ -5,6 +5,8 @@
 use compyla_core::diagnostic::{Blocking, Sink};
 use compyla_core::validate::Composed;
 
+mod pdf;
+
 pub use compyla_core::diagnostic::{CodeInfo, Diagnostic, Severity, code_info};
 pub use compyla_core::ir;
 pub use compyla_core::{Asset, Format};
@@ -314,19 +316,28 @@ fn check(
     let (locator, sidecar) = compyla_core::locate::renumber(&mut document, &sidecar);
     let mut out = Sink::located(locator);
     let template = template(options, &document, &sidecar, resolvers, format, &mut out)?;
-    // The house template never needs font resolution (§3); xlsx takes no fonts' measure.
-    if let Some(template) = &template
-        && matches!(format, Format::Docx | Format::Pdf | Format::Pptx)
-        && let Err(why) = unresolved_fonts(template, format, resolvers.fonts, &mut out)
-    {
+    // A template that was asked for but can't be used has already been reported, and blocks the
+    // output.
+    let requested = options.template.is_some() || document.meta.contains_key("template");
+    // Fonts (§3): a pdf checks the fonts it draws, with the house theme's too, and the glyphs it
+    // draws with them (§7.5); docx and pptx check a supplied template's, as the house template
+    // never needs resolving; xlsx takes no fonts' measure.
+    let fonts = match (format, &template) {
+        (Format::Pdf, _) if !requested || template.is_some() => {
+            pdf::check(template.as_ref(), resolvers.fonts, &document, &mut out)
+        }
+        (Format::Docx | Format::Pptx, Some(template)) => {
+            unresolved_fonts(template, format, resolvers.fonts, &mut out)
+        }
+        _ => Ok(()),
+    };
+    if let Err(why) = fonts {
         out.push(Diagnostic::new(
             "template_invalid",
             format!("The template {}.", reason(&why.0)),
         ));
     }
-    // `layoutAliases` binds pptx layouts (§8.5); other formats ignore it. A template that was asked
-    // for but can't be used has already been reported, and blocks the output.
-    let requested = options.template.is_some() || document.meta.contains_key("template");
+    // `layoutAliases` binds pptx layouts (§8.5); other formats ignore it.
     let layouts = match (&template, format) {
         (Some(template), Format::Pptx) => Some(template_layouts(template, options)?),
         (None, Format::Pptx) if !requested && !options.layout_aliases.is_empty() => {

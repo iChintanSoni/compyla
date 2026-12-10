@@ -2,9 +2,9 @@
 
 use super::{DirectiveKind, Format, Input, Slugger, at, fragment_links, options, title};
 use crate::diagnostic::{Diagnostic, Sink};
-use crate::ir::{Block, Directive};
+use crate::ir::{Block, Directive, Run};
 
-pub fn validate(input: &Input<'_>, format: Format, out: &mut Sink) {
+pub(super) fn validate(input: &Input<'_>, format: Format, out: &mut Sink) {
     headings(&input.document.body, 0, out);
     markers_in_containers(&input.document.body, false, out);
     super::image_directives(&input.document.body, &image_options, out);
@@ -206,5 +206,147 @@ fn collect(blocks: &[Block], targetable: bool, slugger: &mut Slugger, targets: &
             }
             _ => {}
         }
+    }
+}
+
+/// Which font a piece of text a pdf draws is in (§7.2, §7.5, C68): the theme's minor (body) or
+/// major (heading) font, or the code face.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Role {
+    Body,
+    Heading,
+    Code,
+}
+
+/// A piece of text a pdf draws, with its role and style, and the line of the block drawing it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Drawn<'a> {
+    pub text: &'a str,
+    pub role: Role,
+    pub bold: bool,
+    pub italic: bool,
+    /// The block's renumbered line (see `locate`), where it has a position.
+    pub line: Option<usize>,
+}
+
+/// Visits, in document order, the text a pdf draws whose glyphs §7.5 checks: section titles, run
+/// text, cells and code blocks, each with the role and style §7.2 gives it. A heading is in the
+/// heading font, italic at level 4; a section inside a list item or a quote is a bold paragraph of
+/// its context; a quote's own paragraphs are italic; a table's header row is bold; inline code and
+/// code blocks are in the code face. It enters sections, quotes, lists, and the bodies of
+/// annotations and unknown directives, but not containers, which a pdf omits with their children
+/// (§1.5). Alt text, task boxes and list markers aren't visited (§7.5). Compose's view of what a
+/// pdf draws, until the flow model (#109) carries it.
+pub fn drawn<'a>(blocks: &'a [Block], visit: &mut impl FnMut(Drawn<'a>)) {
+    walk(blocks, false, false, visit);
+}
+
+/// `contained`: inside a list item or a quote; `quoted`: a quote's own paragraphs.
+fn walk<'a>(blocks: &'a [Block], contained: bool, quoted: bool, visit: &mut impl FnMut(Drawn<'a>)) {
+    for block in blocks {
+        let line = block.position().map(|p| p.line);
+        match block {
+            Block::Section(section) => {
+                let (role, bold, italic) = match contained {
+                    true => (Role::Body, true, quoted),
+                    false => (Role::Heading, false, section.level == 4),
+                };
+                runs(&section.title, role, bold, italic, line, visit);
+                walk(&section.children, contained, quoted, visit);
+            }
+            Block::Paragraph(paragraph) => {
+                runs(&paragraph.runs, Role::Body, false, quoted, line, visit)
+            }
+            Block::Table(table) => {
+                for cell in &table.header {
+                    runs(&cell.runs, Role::Body, true, false, line, visit);
+                }
+                for cell in table.rows.iter().flatten() {
+                    runs(&cell.runs, Role::Body, false, false, line, visit);
+                }
+            }
+            Block::List(list) => {
+                for item in &list.items {
+                    walk(&item.children, true, false, visit);
+                }
+            }
+            Block::Code(code) => visit(Drawn {
+                text: &code.value,
+                role: Role::Code,
+                bold: false,
+                italic: false,
+                line,
+            }),
+            Block::Quote(quote) => walk(&quote.children, true, true, visit),
+            Block::Directive(d) => {
+                if !matches!(
+                    super::directive(&d.name),
+                    Some((DirectiveKind::Container, _))
+                ) {
+                    walk(&d.children, contained, quoted, visit);
+                }
+            }
+            Block::Media(_) | Block::Break(_) => {}
+        }
+    }
+}
+
+/// Each run's text, in the code face if it is code, bold or italic if it or its context is.
+fn runs<'a>(
+    runs: &'a [Run],
+    role: Role,
+    bold: bool,
+    italic: bool,
+    line: Option<usize>,
+    visit: &mut impl FnMut(Drawn<'a>),
+) {
+    for run in runs {
+        visit(Drawn {
+            text: &run.text,
+            role: if run.code { Role::Code } else { role },
+            bold: bold || run.bold,
+            italic: italic || run.italic,
+            line,
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn drawn_in(source: &str) -> Vec<(String, Role, bool, bool, Option<usize>)> {
+        let document = crate::parse(source).document;
+        let mut out = Vec::new();
+        drawn(&document.body, &mut |d| {
+            out.push((d.text.to_string(), d.role, d.bold, d.italic, d.line))
+        });
+        out
+    }
+
+    #[test]
+    fn drawn_text_takes_its_role_and_style() {
+        let source = "# Top\n\n#### Four\n\nSome **bold** and `code`.\n\n\
+                      > Quoted\n>\n> - Listed\n\n| H |\n|---|\n| c |\n\n```\nx\n```\n\n\
+                      ::: notes\nHidden\n:::\n\n- ## Inside\n";
+        let line = |n| Some(n);
+        assert_eq!(
+            drawn_in(source),
+            [
+                ("Top".into(), Role::Heading, false, false, line(1)),
+                ("Four".into(), Role::Heading, false, true, line(3)),
+                ("Some ".into(), Role::Body, false, false, line(5)),
+                ("bold".into(), Role::Body, true, false, line(5)),
+                (" and ".into(), Role::Body, false, false, line(5)),
+                ("code".into(), Role::Code, false, false, line(5)),
+                (".".into(), Role::Body, false, false, line(5)),
+                ("Quoted".into(), Role::Body, false, true, line(7)),
+                ("Listed".into(), Role::Body, false, false, line(9)),
+                ("H".into(), Role::Body, true, false, line(11)),
+                ("c".into(), Role::Body, false, false, line(11)),
+                ("x".into(), Role::Code, false, false, line(15)),
+                ("Inside".into(), Role::Body, true, false, line(23)),
+            ]
+        );
     }
 }

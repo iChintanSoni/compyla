@@ -37,7 +37,8 @@ const COMPLEX: [Script; 20] = [
     Script::Khmer,
 ];
 
-fn within(table: &[(u32, u32)], c: char) -> bool {
+/// Whether `c` is in `table`'s sorted, inclusive code point ranges.
+pub(crate) fn within(table: &[(u32, u32)], c: char) -> bool {
     let c = c as u32;
     table
         .binary_search_by(|&(first, last)| {
@@ -86,6 +87,19 @@ fn own_class(c: char) -> Class {
     } else {
         Class::Latin
     }
+}
+
+/// Whether `text` has a latin, an East Asian and a complex character (§3), in that order: which of
+/// a run's fonts draw it, before fallback. Characters that advance nothing don't count.
+pub fn classes_in(text: &str) -> [bool; 3] {
+    let plain: Vec<char> = text.chars().collect();
+    let mut found = [false; 3];
+    for (c, class) in plain.iter().zip(classes(&plain)) {
+        if !advances_nothing(*c) {
+            found[class as usize] = true;
+        }
+    }
+    found
 }
 
 /// Each character's class: its own, except that a mark takes its base's, the nearest character

@@ -495,14 +495,14 @@ def pptx_fonts(entries):
 
 def docx_fonts(entries):
     """Embedded fonts (§3): Brand Serif obfuscated as Word embeds it, its name in the font table in
-    another case, and Brand Sans plain; and the document defaults naming Brand Body, Brand Ming (East
+    another case, and Brand Sans plain, in regular and bold; and the document defaults naming Brand Body, Brand Ming (East
     Asian) and Brand Arabic (complex), which nothing resolves."""
     parts = dict(entries)
     guid = "{1F2E3D4C-5B6A-4789-9A0B-C1D2E3F40516}"
     parts["word/fontTable.xml"] = (
         f'{DECL}<w:fonts xmlns:w="{W}" xmlns:r="{OFFICE}">'
         f'<w:font w:name="brand SERIF"><w:embedRegular r:id="rId1" w:fontKey="{guid}"/></w:font>'
-        '<w:font w:name="Brand Sans"><w:embedRegular r:id="rId2"/></w:font></w:fonts>')
+        '<w:font w:name="Brand Sans"><w:embedRegular r:id="rId2"/><w:embedBold r:id="rId2"/></w:font></w:fonts>')
     parts["word/_rels/fontTable.xml.rels"] = rels(("rId1", "font", "fonts/font1.odttf", False),
                                                   ("rId2", "font", "fonts/font2.ttf", False))
     parts["word/fonts/font1.odttf"] = obfuscated(tiny_font(), guid)

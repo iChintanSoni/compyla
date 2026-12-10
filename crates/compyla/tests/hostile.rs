@@ -83,6 +83,32 @@ fn diagnostics_are_capped() {
 }
 
 #[test]
+fn many_missing_glyphs_take_linear_time_and_are_capped() {
+    let _serial = serial();
+    // §7.5, C69: each distinct character no face maps is reported once, however often it recurs,
+    // and the reports stop at the cap. 20,000 distinct Han characters, no house font maps, in
+    // paragraphs of 50, then the same text again, and a long run of text Carlito maps.
+    let han: Vec<char> = (0x4E00..0x4E00 + 20_000)
+        .filter_map(char::from_u32)
+        .collect();
+    let paragraphs: Vec<String> = han.chunks(50).map(|c| c.iter().collect()).collect();
+    let source = format!(
+        "{}\n\n{}\n\n{}\n",
+        paragraphs.join("\n\n"),
+        paragraphs.join("\n\n"),
+        "plain words ".repeat(200_000)
+    );
+    let diagnostics = lint_within_bound("missing glyphs", &source, compyla::Format::Pdf);
+    assert_eq!(diagnostics.len(), 1001);
+    assert!(
+        diagnostics[..1000]
+            .iter()
+            .all(|d| d.code == "glyph_missing")
+    );
+    assert_eq!(diagnostics.last().unwrap().code, "diagnostics_truncated");
+}
+
+#[test]
 fn a_huge_ir_position_doesnt_overflow() {
     let _serial = serial();
     let ir = serde_json::json!({

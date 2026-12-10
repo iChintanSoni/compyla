@@ -1,7 +1,7 @@
 //! Validation (markdown-spec.md §5–§9): profile rules over the IR. Shared machinery lives here; each
 //! profile is a submodule.
 
-mod flow;
+pub mod flow;
 pub mod pptx;
 pub mod xlsx;
 

@@ -9,13 +9,20 @@
 //! the version `unicode-script` uses; bidi classes (`unicode-bidi`) and the shaper's canonical
 //! combining classes (`unicode-ccc`) are Unicode 16.0, the latest those crates have. Line breaks and
 //! grapheme clusters come from `icu_segmenter`, Unicode 18.0, the crate Typst breaks lines with.
+//!
+//! In a pdf, Consolas's stand-in is DejaVu Sans Mono ([`Font::Mono`]), which Typst bundles: the
+//! characters it maps come from `unicode/make_coverage.py`, so no build carries its files for
+//! measurement (§7.5, C68).
 
 mod chars;
+mod coverage;
 mod face;
 mod lines;
 mod measure;
+mod mono;
 mod tables;
 
+pub use chars::classes_in;
 pub use face::{
     Face, MAX_CMAP_RECORDS, MAX_FACES, MAX_FONT_BYTES, MAX_TABLES, Style, Unreadable, carlito,
 };
