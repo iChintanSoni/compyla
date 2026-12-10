@@ -145,8 +145,10 @@ gh api "repos/{owner}/{repo}/rulesets/$id" \
   template and installs a `commit-msg` hook (`.githooks/`) that runs the check CI runs
   (`.github/scripts/check-commit-message.sh`). The "Commit messages" job fails a pull request whose
   commit has a longer subject, a trailing period, a `fixup!`, `squash!` or `WIP` subject, no blank
-  line after the subject or no body (Dependabot's commits are exempt from the body). A body of only
-  trailers (`Co-Authored-By:`, `Closes #…`) doesn't count.
+  line after the subject or no body (Dependabot's commits are exempt). A body of only trailers
+  (`Co-Authored-By:`, `Claude-Session:`, `Closes #…`) doesn't count. The hook also stops a `git
+  merge` message and a `git commit --fixup`: branches are rebased, and a fixup is squashed before
+  the push.
 
 ## Security
 
