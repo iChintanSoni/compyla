@@ -22,7 +22,7 @@ behavior: new misplaced-directive cases in docx and pdf lint (R20), and inspect'
     New subsections follow: §6.4 Styles and the house template (R1–R3), §6.5 Lists (R8–R10), §6.6
     Tables (R11, R12), §6.7 Images (R13, R14), §6.8 Sections and page geometry (R19), §6.9 Language
     and fonts (R21, R22). Compose-owned rules are marked as such (D15).
-  - §5: the `break` row's docx cell points to §6.2.
+  - §5: the `break` row's docx cell points to §6 (the mapping table).
   - §7: `glyph_missing`'s example reads ☑/☐ (R23); its page-geometry precedence says size and
     margins fall back separately, an element counting only when complete and valid (R19).
   - §10.5: the docx page fallback is A4 (595.3 × 841.9 pt) with 72 pt margins, size and margins
@@ -60,7 +60,7 @@ behavior: new misplaced-directive cases in docx and pdf lint (R20), and inspect'
 ## Order of work
 
 1. Commit `plan.md`.
-2. Spec text (spec-change order): §6, §5, §7, §10.5, §12.1; then architecture.md's amendments. One commit for §6 and one for the rest, so each is reviewable.
+2. Spec text (spec-change order): §6, §5, §7, §10.5, §12.1; then architecture.md's amendments. One commit for markdown-spec.md and one for architecture.md.
 3. Fixtures: the template generator call and regenerated package (`python3 -I
    spec/tools/make_templates.py`, then `check_templates.py`), the three lint fixtures, the inspect
    expectation edits and 115. One commit.
