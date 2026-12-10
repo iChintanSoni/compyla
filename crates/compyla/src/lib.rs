@@ -731,6 +731,16 @@ fn content_removed(part: &str, what: &compyla_ooxml::sanitize::Removed) -> Diagn
             "The template's `{part}` reads an image from `{}`, which was removed: output keeps no images from outside the package.",
             shown(target)
         ),
+        Removed::Macro { name } => format!(
+            "A form field in the template's `{part}` runs the macro `{}`, which was removed: output keeps no macros.",
+            shown(name)
+        ),
+        Removed::Transform => format!(
+            "A transform the template's `{part}` applies on saving was removed: output keeps no transforms."
+        ),
+        Removed::Frames => format!(
+            "A frame set in the template's `{part}`, which loads other documents, was removed: output keeps no frames."
+        ),
     };
     Diagnostic::new("template_content_removed", message)
         .hint("Remove it from the template, and this warning goes away.")
@@ -828,6 +838,14 @@ mod tests {
                 "attaches the template `https://evil.example/t.dotm`",
             ),
             (Removed::MailMerge, "A mail merge in the template's"),
+            (
+                Removed::Macro {
+                    name: "AutoEvil".into(),
+                },
+                "runs the macro `AutoEvil`",
+            ),
+            (Removed::Transform, "applies on saving was removed"),
+            (Removed::Frames, "A frame set in the template's"),
             (
                 Removed::LinkedImage {
                     target: "x".repeat(300),

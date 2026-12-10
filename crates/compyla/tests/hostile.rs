@@ -794,3 +794,15 @@ fn fields_in_many_alternates_take_linear_time() {
     let reported = sanitized_header_within_bound("alternates", &body);
     assert_eq!(reported, compyla_ooxml::sanitize::REPORTED);
 }
+
+#[test]
+fn a_long_instruction_holding_many_nested_fields_takes_linear_time() {
+    let _serial = serial();
+    // Whitespace the instruction's first word is looked for in, again for each nested field.
+    let spaces = " ".repeat(4_000_000);
+    let nested = format!("{BEGIN}<w:r><w:instrText>PAGE</w:instrText></w:r>{END}").repeat(40_000);
+    let body = format!(
+        r#"<w:p>{BEGIN}<w:r><w:instrText xml:space="preserve">PAGE{spaces}</w:instrText></w:r>{nested}{SEPARATE}<w:r><w:t>x</w:t></w:r>{END}</w:p>"#
+    );
+    assert_eq!(sanitized_header_within_bound("whitespace", &body), 0);
+}
