@@ -65,28 +65,32 @@ still open.
 
 ## Branches and merges
 
-- **One issue, one branch,** named `<issue>-<slug>`: the issue number, then a few lowercase words
-  joined by hyphens, such as `128-branching-strategy`. The change's intent folder takes the same
-  name, `intent/128-branching-strategy/`. Branches older than this rule (`text-model`,
-  `ci/112-template-drift`) keep their names in history.
+- **One issue, one branch that merges,** named `<issue>-<slug>`: the issue number, then a few
+  lowercase words joined by hyphens, such as `128-branching-strategy`, with no type prefix such as
+  `ci/` or `chore/` (the issue's `type:` label carries that). The change's intent folder takes the
+  same name, `intent/128-branching-strategy/`. Branches older than this rule (`text-model`,
+  `ci/112-template-drift`, `chore/136-node-26`) keep their names in history.
 - **Short-lived:** a branch lives until its pull request merges, and GitHub deletes it then (the
   repository's "Automatically delete head branches" setting). When a pull request closes without
   merging, delete its branch by hand.
-- **Dependabot** names its own branches `dependabot/<ecosystem>/<dependency>`. They live and go the
-  same way.
-- **Throwaway branches,** such as one that fails on purpose to prove a CI check, use the same
-  naming, open as a draft pull request, never merge, and are deleted once they've shown what they
-  were for.
+- **Dependabot** names its own branches `dependabot/<ecosystem>/<dependency>-<version>`, such as
+  `dependabot/cargo/sha2-0.11.1`, and deletes them itself when their pull request closes.
+- **Throwaway branches,** such as one that fails on purpose to prove a CI check, take the number of
+  the issue they serve and a slug of their own (`98-failing-check`), open as a draft pull request,
+  never merge, and are deleted once they've shown what they were for.
 - **Keep up with `main` by rebasing,** never by merging `main` in: the ruleset requires the branch
-  to be up to date and history to be linear. Then force-push with `--force-with-lease`, and only to
-  your own branch:
+  to be up to date and history to be linear. Then force-push only your own branch, with a lease
+  that fails if the remote branch holds commits you haven't seen (fetch `main` alone, so the lease
+  isn't refreshed by the fetch):
   ```bash
-  git fetch origin && git rebase origin/main && git push --force-with-lease
+  git fetch origin main && git rebase origin/main && git push --force-with-lease --force-if-includes
   ```
 - **Review fixes are new commits** with the subject "Fix the review of …", not amended into or
   squashed with earlier ones, so a reviewer sees what changed and `main` keeps the record.
-- **Unchecked:** GitHub restricts branch names only for organizations on an Enterprise plan, so the
-  naming is a convention that the review checks, not a rule that blocks a push.
+- **Partly enforced:** the "Branch names" ruleset rejects creating a branch whose name doesn't
+  start with a digit, other than `main` and `dependabot/**`, with no bypass. The full
+  `<issue>-<slug>` pattern would need GitHub's "Restrict branch names" rule, which only
+  organizations on an Enterprise plan have, so the rest of the name is checked by the review.
 
 **Merging.** Pull requests merge by rebase only. Each commit of the branch lands on `main` as its
 own commit, in order, so each one has to read well on its own (the commit rule under
@@ -97,26 +101,31 @@ GitHub), the commits an agent makes in your checkout included, so a pull request
 Verified. A rebase merge rewrites each commit, and GitHub can't sign the rewrite with your key, so
 the commits on `main` show as unverified. That is accepted (#130): the signed originals stay
 reachable from the pull request (`refs/pull/<n>/head`), and the ruleset doesn't require signatures,
-since requiring them would reject the rebase merges. The alternatives were ruled out:
+since requiring them would reject the rebase merges. Signing is never turned off to get a commit
+through (`--no-gpg-sign`, `-c commit.gpgsign=false`): when it fails, fix the key or the agent, or
+ask. A session without the key, such as a cloud session, makes unsigned commits, and its pull
+request says so. The alternatives were ruled out:
 
 | Option | Why not |
 |--------|---------|
 | Squash merge | Signed by GitHub, but one commit per pull request loses the history and the review-fix commits |
 | Merge commits | Signed by GitHub, but history stops being linear |
-| Fast-forward pushed by hand | Keeps the signed commits, but needs a ruleset bypass that lets any push reach `main`, an agent's mistake included |
+| Fast-forward | GitHub has no fast-forward merge method; pushing one by hand keeps the signed commits, but needs a ruleset bypass that lets any push reach `main`, an agent's mistake included |
 
 **Releases** are tags on `main` (`vX.Y.Z`). Whether a patch to an older release needs a release
 branch is decided with #29, before the first publish.
 
-The ruleset that protects `main` is enforced in the repository's settings. A copy is kept in
-[`.github/rulesets/protect-main.json`](.github/rulesets/protect-main.json), in the shape the
-rulesets REST API accepts, so a change to it shows up in history. The copy is kept in step by hand:
-after changing the ruleset, export it again in the same pull request that needs the change.
+The rulesets are enforced in the repository's settings: "Protect main" and "Branch names". A copy
+of each is kept in [`.github/rulesets/`](.github/rulesets) (`protect-main.json`,
+`branch-names.json`), in the shape the rulesets REST API accepts, so a change to one shows up in
+history. The copies are kept in step by hand: after changing a ruleset, export it again in the same
+pull request that needs the change.
 
 ```bash
-id=$(gh api 'repos/{owner}/{repo}/rulesets' --jq '.[] | select(.name == "Protect main").id')
+name="Protect main" file=protect-main.json   # or name="Branch names" file=branch-names.json
+id=$(gh api 'repos/{owner}/{repo}/rulesets' --jq ".[] | select(.name == \"$name\").id")
 gh api "repos/{owner}/{repo}/rulesets/$id" \
-  --jq '{name,target,enforcement,conditions,bypass_actors,rules}' | jq -S . > .github/rulesets/protect-main.json
+  --jq '{name,target,enforcement,conditions,bypass_actors,rules}' | jq -S . > ".github/rulesets/$file"
 ```
 
 ## Engineering rules
