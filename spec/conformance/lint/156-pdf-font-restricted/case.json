@@ -1,0 +1,19 @@
+{
+  "description": "Brand Sans is pinned to a font whose OS/2 `fsType` is 2, restricted-licence embedding, which a pdf may not embed: it counts as not found for a pdf, and gives one `font_unresolved` (§7.5). Brand Display is pinned to a font that may be embedded.",
+  "spec": [
+    "§3",
+    "§7.5",
+    "C68"
+  ],
+  "oracle": "none",
+  "format": "pdf",
+  "template": "brand.potx",
+  "fonts": {
+    "Brand Display": {
+      "regular": "tiny.ttf"
+    },
+    "Brand Sans": {
+      "regular": "restricted.ttf"
+    }
+  }
+}

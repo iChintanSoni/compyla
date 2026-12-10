@@ -1,0 +1,19 @@
+{
+  "description": "The template's theme fonts, Brand Serif and Brand Sans, are pinned in regular only. Bold body text in a pdf is drawn with Brand Sans's regular face, as nothing synthesizes bold in a pdf: one `font_unresolved` for its bold style (§3, §7.5). The heading isn't bold, and nothing is italic.",
+  "spec": [
+    "§3",
+    "§7.5",
+    "C68"
+  ],
+  "oracle": "none",
+  "format": "pdf",
+  "template": "brand.dotx",
+  "fonts": {
+    "Brand Serif": {
+      "regular": "tiny.ttf"
+    },
+    "Brand Sans": {
+      "regular": "tiny.ttf"
+    }
+  }
+}

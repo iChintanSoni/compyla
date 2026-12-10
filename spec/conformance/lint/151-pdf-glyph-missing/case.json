@@ -1,0 +1,10 @@
+{
+  "description": "Characters a pdf draws that no face of their chain maps (§7.5): with the house theme, 東 (twice, in two paragraphs), ☐ in body text and 😀 in a code block give one `glyph_missing` each, at the first block drawing it. A task item's box is drawn in DejaVu Sans Mono, which also maps ☐ in inline code, and a combining mark advances nothing: none for them.",
+  "spec": [
+    "§7.5",
+    "C68",
+    "C69"
+  ],
+  "oracle": "none",
+  "format": "pdf"
+}

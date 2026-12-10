@@ -1,0 +1,18 @@
+{
+  "description": "lint/154 for docx: a style that doesn't resolve while its family's regular does is measured with the regular face, as Word synthesizes bold, and isn't reported (§3).",
+  "spec": [
+    "§3",
+    "C68"
+  ],
+  "oracle": "none",
+  "format": "docx",
+  "template": "brand.dotx",
+  "fonts": {
+    "Brand Serif": {
+      "regular": "tiny.ttf"
+    },
+    "Brand Sans": {
+      "regular": "tiny.ttf"
+    }
+  }
+}

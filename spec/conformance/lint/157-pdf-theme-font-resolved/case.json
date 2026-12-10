@@ -1,0 +1,26 @@
+{
+  "description": "A pdf checks only the families it draws (§7.5): of lint/144's template, the theme's Brand Display, Brand Mincho (its heading East Asian font), Brand Sans and Brand Naskh, all pinned, so none of the other typefaces it names is reported. Brand Mincho maps 東 and 京, so the heading has no missing glyph; body text's East Asian face is Brand Sans, which doesn't, nor does Carlito: one `glyph_missing` each for 東 and 京, in the paragraph.",
+  "spec": [
+    "§3",
+    "§7.5",
+    "C68",
+    "C69"
+  ],
+  "oracle": "none",
+  "format": "pdf",
+  "template": "brand.potx",
+  "fonts": {
+    "Brand Display": {
+      "regular": "tiny.ttf"
+    },
+    "Brand Mincho": {
+      "regular": "mincho.ttf"
+    },
+    "Brand Sans": {
+      "regular": "tiny.ttf"
+    },
+    "Brand Naskh": {
+      "regular": "tiny.ttf"
+    }
+  }
+}

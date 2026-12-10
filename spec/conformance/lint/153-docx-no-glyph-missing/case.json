@@ -1,0 +1,9 @@
+{
+  "description": "lint/151's input for docx: the viewer substitutes a font for characters the template's fonts lack, so docx reports no `glyph_missing` (§7.5).",
+  "spec": [
+    "§7.5",
+    "C69"
+  ],
+  "oracle": "none",
+  "format": "docx"
+}
