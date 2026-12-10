@@ -29,6 +29,10 @@ unused fields on board #9. No code, fixture or registry changes.
     the phase when it closed, and its counts aren't kept current.
   - Phase B's exit (line 121): add that the prototype oracle keeps running over the suites as a
     cross-check until #118 retires it (Phase D).
+- `spec/conformance/README.md`: the oracle runs as a cross-check until #118 (Phase D), and the
+  suite is "executable expectations" (§0.1), not "the definition" of behavior. *(Review of #151)*
+- `spec/README.md`: its artifact table, a second copy of §0.1's, gains `diagnostics.schema.json`, and
+  the conformance row uses §0.1's wording. *(Review of #151)*
 - Board #9: delete the Start date, Target date and Iteration fields
   (`gh project field-delete --id <field-id>`). Checked read-only: no item has a value in any of
   them.

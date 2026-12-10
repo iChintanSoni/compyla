@@ -9,7 +9,7 @@ tracked on GitHub:** every item is an issue, each phase is a
 [milestone](https://github.com/iChintanSoni/compyla/milestones), and the
 [project board](https://github.com/users/iChintanSoni/projects/9) shows status and size. A phase's
 milestone is the complete list of its open work; below, each phase names its headline items by
-issue, and their state lives there, not here. A done phase is a record of the phase when it closed,
+issue, and each item's state lives in its issue, not here. A done phase is a record of the phase when it closed,
 so its counts aren't kept current.
 
 ```
