@@ -91,6 +91,21 @@ pub enum Error {
     Malformed(String),
 }
 
+/// The character an entity reference in text stands for: only the predefined entities and
+/// character references, since there is no DTD.
+pub(crate) fn reference(reference: &quick_xml::events::BytesRef<'_>) -> Result<char, Error> {
+    let name = reference.to_string();
+    let character = match name.as_str() {
+        "amp" => Some('&'),
+        "lt" => Some('<'),
+        "gt" => Some('>'),
+        "quot" => Some('"'),
+        "apos" => Some('\''),
+        _ => reference.resolve_char_ref().ok().flatten(),
+    };
+    character.ok_or_else(|| Error::Malformed(format!("unknown entity `&{name};`")))
+}
+
 /// A part's bytes as UTF-8. XML parts may be UTF-8 or UTF-16 (with a byte order mark, or starting
 /// `<?` in either byte order); UTF-16 is transcoded, so every check sees characters, not bytes.
 pub fn utf8(bytes: &[u8]) -> Result<std::borrow::Cow<'_, [u8]>, Error> {
@@ -286,18 +301,7 @@ fn walk(bytes: &[u8], capture: &dyn Fn(&OpenPath) -> bool) -> Result<Vec<Element
                 }
             }
             Event::GeneralRef(reference) => {
-                // Only the predefined entities and character references: there is no DTD.
-                let name = reference.to_string();
-                let character = match name.as_str() {
-                    "amp" => Some('&'),
-                    "lt" => Some('<'),
-                    "gt" => Some('>'),
-                    "quot" => Some('"'),
-                    "apos" => Some('\''),
-                    _ => reference.resolve_char_ref().ok().flatten(),
-                };
-                let character = character
-                    .ok_or_else(|| Error::Malformed(format!("unknown entity `&{name};`")))?;
+                let character = self::reference(reference)?;
                 if let Some(top) = building.last_mut() {
                     top.text.push(character);
                 }

@@ -707,6 +707,30 @@ fn content_removed(part: &str, what: &compyla_ooxml::sanitize::Removed) -> Diagn
             "A hyperlink action in the template's `{part}` (`{}`) was removed: output keeps no actions that run a program, a macro or an object.",
             shown(action)
         ),
+        Removed::Field { kind } if kind.is_empty() => format!(
+            "A field in the template's `{part}` whose type is computed or missing was removed; its result stays as text: output keeps only fields that read the document."
+        ),
+        Removed::Field { kind } => format!(
+            "A `{}` field in the template's `{part}` was removed; its result stays as text: output keeps only fields that read the document.",
+            shown(kind)
+        ),
+        Removed::Imported => format!(
+            "Imported content (`w:altChunk`) in the template's `{part}` was removed: output keeps no content Word imports when it opens."
+        ),
+        Removed::SubDocument => format!(
+            "A sub-document in the template's `{part}` was removed: output keeps no content from other documents."
+        ),
+        Removed::AttachedTemplate { target } => format!(
+            "The template's `{part}` attaches the template `{}`, which was removed: output keeps no attached template.",
+            shown(target)
+        ),
+        Removed::MailMerge => format!(
+            "A mail merge in the template's `{part}`, with its data source and query, was removed: output keeps no mail merge."
+        ),
+        Removed::LinkedImage { target } => format!(
+            "The template's `{part}` reads an image from `{}`, which was removed: output keeps no images from outside the package.",
+            shown(target)
+        ),
     };
     Diagnostic::new("template_content_removed", message)
         .hint("Remove it from the template, and this warning goes away.")
@@ -772,5 +796,54 @@ fn finish(diagnostics: &mut Vec<Diagnostic>, strict: bool) {
             "diagnostics_truncated",
             format!("Only the first {DIAGNOSTICS_CAP} diagnostics are reported."),
         ));
+    }
+}
+
+#[cfg(all(test, feature = "pptx"))]
+mod tests {
+    use compyla_ooxml::sanitize::Removed;
+
+    use super::content_removed;
+
+    #[test]
+    fn each_docx_removal_has_a_message_that_shows_template_text_escaped() {
+        let part = "word/header1.xml";
+        let cases = [
+            (
+                Removed::Field {
+                    kind: "DDE\u{202E}AUTO".into(),
+                },
+                "A `DDE\\u{202e}AUTO` field in the template's `word/header1.xml` was removed; its result stays as text",
+            ),
+            (
+                Removed::Field { kind: "".into() },
+                "whose type is computed or missing",
+            ),
+            (Removed::Imported, "Imported content (`w:altChunk`)"),
+            (Removed::SubDocument, "A sub-document in the template's"),
+            (
+                Removed::AttachedTemplate {
+                    target: "https://evil.example/t.dotm".into(),
+                },
+                "attaches the template `https://evil.example/t.dotm`",
+            ),
+            (Removed::MailMerge, "A mail merge in the template's"),
+            (
+                Removed::LinkedImage {
+                    target: "x".repeat(300),
+                },
+                "reads an image from `xxxx",
+            ),
+        ];
+        for (what, expected) in cases {
+            let diagnostic = content_removed(part, &what);
+            assert_eq!(diagnostic.code, "template_content_removed");
+            assert!(
+                diagnostic.message.contains(expected),
+                "{}",
+                diagnostic.message
+            );
+            assert!(diagnostic.message.len() < 400, "{}", diagnostic.message);
+        }
     }
 }

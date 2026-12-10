@@ -719,3 +719,78 @@ fn many_slots_of_a_large_layout_are_read_in_linear_time() {
     }
     assert!(started.elapsed() < BOUND, "{:?}", started.elapsed());
 }
+
+/// A docx template whose header is `body` (§10.4, C70), sanitised within the bound; what it
+/// reports.
+fn sanitized_header_within_bound(name: &str, body: &str) -> usize {
+    const W: &str = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    const R: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+    const MC: &str = "http://schemas.openxmlformats.org/markup-compatibility/2006";
+    let entries: Vec<(String, Vec<u8>)> = [
+        ("[Content_Types].xml", r#"<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.template.main+xml"/></Types>"#.to_string()),
+        ("_rels/.rels", format!(r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="{R}/officeDocument" Target="word/document.xml"/></Relationships>"#)),
+        ("word/document.xml", format!(r#"<w:document xmlns:w="{W}"><w:body/></w:document>"#)),
+        ("word/header1.xml", format!(r#"<w:hdr xmlns:w="{W}" xmlns:mc="{MC}">{body}</w:hdr>"#)),
+    ]
+    .into_iter()
+    .map(|(name, data)| (name.to_string(), data.into_bytes()))
+    .collect();
+    // Bytes that don't compress, so the package stays under 100:1 (§12.1).
+    let mut seed: u32 = 12345;
+    let padding: Vec<u8> = (0..body.len() / 50)
+        .map(|_| {
+            seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12345);
+            (seed >> 16) as u8
+        })
+        .collect();
+    let mut entries = entries;
+    entries.push(("word/media/padding.bin".into(), padding));
+    let template =
+        compyla_ooxml::template::Template::read(&compyla_ooxml::zip::write(&entries)).unwrap();
+    let started = Instant::now();
+    let part = compyla_ooxml::sanitize::part(&template, "word/header1.xml", &|_| false, &|_| false)
+        .unwrap();
+    assert!(started.elapsed() < BOUND, "{name}: {:?}", started.elapsed());
+    part.removed.len()
+}
+
+const BEGIN: &str = r#"<w:r><w:fldChar w:fldCharType="begin"/></w:r>"#;
+const SEPARATE: &str = r#"<w:r><w:fldChar w:fldCharType="separate"/></w:r>"#;
+const END: &str = r#"<w:r><w:fldChar w:fldCharType="end"/></w:r>"#;
+
+#[test]
+fn deeply_nested_fields_take_linear_time() {
+    let _serial = serial();
+    // Fields nest in each other's instructions, not in the XML: each a few runs, side by side.
+    let depth = 45_000;
+    let body = format!(
+        "<w:p>{}{BEGIN}<w:r><w:instrText>DDE x</w:instrText></w:r>{}</w:p>",
+        format!("{BEGIN}<w:r><w:instrText>IF </w:instrText></w:r>").repeat(depth - 1),
+        format!("{SEPARATE}<w:r><w:t>x</w:t></w:r>{END}").repeat(depth)
+    );
+    // Every field holds the innermost, refused, so the outermost is refused, and reported once.
+    assert_eq!(sanitized_header_within_bound("nested", &body), 1);
+}
+
+#[test]
+fn many_refused_fields_take_linear_time_and_are_capped() {
+    let _serial = serial();
+    let field = format!(
+        "{BEGIN}<w:r><w:instrText>DDEAUTO cmd</w:instrText></w:r><w:r><w:instrText> /c calc</w:instrText></w:r>{SEPARATE}<w:r><w:t>x</w:t></w:r>{END}"
+    );
+    let body = format!("<w:p>{}</w:p>", field.repeat(40_000));
+    let reported = sanitized_header_within_bound("siblings", &body);
+    assert_eq!(reported, compyla_ooxml::sanitize::REPORTED);
+}
+
+#[test]
+fn fields_in_many_alternates_take_linear_time() {
+    let _serial = serial();
+    let field = format!("{BEGIN}<w:r><w:instrText>LINK x</w:instrText></w:r>{END}");
+    let alternate = format!(
+        r#"<w:r><mc:AlternateContent><mc:Choice Requires="v">{field}{field}</mc:Choice><mc:Fallback>{field}</mc:Fallback></mc:AlternateContent></w:r>"#
+    );
+    let body = format!("<w:p>{}</w:p>", alternate.repeat(20_000));
+    let reported = sanitized_header_within_bound("alternates", &body);
+    assert_eq!(reported, compyla_ooxml::sanitize::REPORTED);
+}
