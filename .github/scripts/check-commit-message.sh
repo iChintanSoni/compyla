@@ -6,9 +6,14 @@
 #   check-commit-message.sh --file <path>       one message, as git hands it to `commit-msg`
 #   check-commit-message.sh --range <base>..<head>   every commit in the range (CI)
 #
-# Dependabot's commits (and merge commits, which a branch shouldn't hold) are exempt from "a body":
-# Dependabot's messages are generated.
+# Dependabot's commits are exempt from every rule, since its messages are generated, and merge
+# commits (which a branch shouldn't hold) from the body rule. Run by hand, `--file` also rejects a
+# `git merge` message and a `git commit --fixup`: a branch is rebased, and a fixup must be squashed
+# before it is pushed.
 set -euo pipefail
+
+# Count characters, not bytes, whatever the caller's locale.
+export LC_ALL=C.UTF-8 2>/dev/null || export LC_ALL=en_US.UTF-8
 
 MAX=72
 status=0
@@ -16,12 +21,13 @@ status=0
 # check <label> <message>: prints one error per broken rule, naming the commit and the rule.
 check() {
   local label=$1 message=$2 subject second body
+  message=$(printf '%s\n' "$message" | tr -d '\r')
   subject=$(printf '%s\n' "$message" | sed -n '1p')
   second=$(printf '%s\n' "$message" | sed -n '2p')
-  # The body is what follows the subject, without trailers (`Key: value` lines), so a message
-  # holding only `Co-Authored-By:` lines still counts as having none.
+  # The body is what follows the subject, without the trailers in use (see .gitmessage), so a
+  # message holding only those still counts as having none. Other `Word: ...` lines are prose.
   body=$(printf '%s\n' "$message" | sed '1d' | grep -v -E '^[[:space:]]*$' \
-    | grep -v -E '^[A-Za-z][A-Za-z-]*: ' || true)
+    | grep -v -E -i '^(Co-Authored-By|Claude-Session|Signed-off-by|Reviewed-by): |^(Closes|Fixes|Refs) #[0-9]+[[:space:]]*$' || true)
 
   fail() {
     echo "::error title=Commit message::$label: $1" >&2
@@ -42,7 +48,7 @@ check() {
     fixup!* | squash!* | amend!*) fail "the subject starts with an autosquash prefix, so the commit wasn't squashed (rule: no fixup!/squash!): $subject" ;;
   esac
   case $subject in
-    WIP | WIP[:\ ]* | wip | wip[:\ ]* | \[WIP\]*) fail "the subject marks unfinished work (rule: no WIP commits): $subject" ;;
+    [Ww][Ii][Pp] | [Ww][Ii][Pp][:\ -]* | \[[Ww][Ii][Pp]\]*) fail "the subject marks unfinished work (rule: no WIP commits): $subject" ;;
   esac
   if [ -n "$second" ]; then
     fail "line 2 isn't blank (rule: a blank line between the subject and the body)"
@@ -55,7 +61,8 @@ check() {
 case ${1:-} in
   --file)
     # git's own comment lines are not part of the message.
-    message=$(grep -v '^#' "${2:?path}" || true)
+    # Everything from the `-v` scissors line on is the diff, and `#` lines are comments.
+    message=$(sed '/^# -* >8 -*$/,$d' "${2:?path}" | grep -v '^#' || true)
     check "this message" "$message"
     ;;
   --range)
@@ -64,11 +71,11 @@ case ${1:-} in
       label="$(git log -1 --format='%h %s' "$sha")"
       # Merge commits aren't allowed on a branch (rebase flow); the ruleset rejects them at merge.
       parents=$(git log -1 --format='%p' "$sha" | wc -w | tr -d ' ')
+      case "$(git log -1 --format='%ae' "$sha")" in
+        *dependabot*) continue ;;
+      esac
       skip=false
       if [ "$parents" -gt 1 ]; then skip=true; fi
-      case "$(git log -1 --format='%ae' "$sha")" in
-        *dependabot*) skip=true ;;
-      esac
       SKIP_BODY=$skip check "$label" "$(git log -1 --format='%B' "$sha")"
     done
     ;;
