@@ -361,10 +361,12 @@ font bytes only through the chain below, so they run offline and pinned (archite
   With a docx template, they are the fonts its document defaults name (`w:rFonts`). Theme references
   (`+mj-lt`, Word's `w:asciiTheme` and its siblings) aren't families. Symbol fonts used only for
   bullets (e.g. Wingdings) and a theme's per-script fonts (`a:font script="…"`) are not checked.
+  For a pdf, they are only the fonts it draws: the theme's and `Consolas` (§7.5). *(C68)*
 - **Families and styles.** A family is named as the template names it, and families compare by their
   ASCII-lowercase form. A style is regular, bold, italic or bold italic (`boldItalic` in JSON). Each
   style resolves on its own. A style that doesn't resolve while its family's regular does is
-  measured with the regular face, as viewers synthesize bold and italic, and isn't reported.
+  measured with the regular face, as viewers synthesize bold and italic, and isn't reported, except
+  in a pdf, which nothing synthesizes in (§7.5).
 - **Resolution.** A family and style resolve to font bytes through this chain; the first that has
   them wins:
   1. the font resolver (§10.3); an operation without one resolves nothing here;
@@ -372,11 +374,13 @@ font bytes only through the chain below, so they run offline and pinned (archite
      1 §17.8.1 describes or not, as its content type says. Word may embed only the characters a
      document used, which is why a pinned font comes first;
   3. a stand-in the engine bundles: **Carlito** (SIL Open Font License) in its four styles for
-     Calibri and Calibri Light, and, for Consolas, its fixed advance (below), with no font file.
+     Calibri and Calibri Light, and, for Consolas, its fixed advance (below), with no font file; in
+     a pdf, DejaVu Sans Mono (§7.5).
 
   A family whose regular style none of these resolves is measured with Carlito and produces
   `font_unresolved` (warning, strict-promotable, validate stage, §11.2) once; the viewer substitutes
-  a font. In pptx output, a family the template embeds (`p:embeddedFont`, whose regular face
+  a font, and a pdf draws it with Carlito (§7.5). For a pdf, a face whose embedding permissions
+  forbid it counts as not found (§7.5). In pptx output, a family the template embeds (`p:embeddedFont`, whose regular face
   `p:regular` is a part of the package) isn't reported: the output keeps the embedding and
   PowerPoint shows it. The engine doesn't read Embedded OpenType, so such a family is measured as
   the chain resolves it, else with Carlito; in other outputs (a pdf from a `.potx`) it is reported
@@ -448,7 +452,9 @@ font bytes only through the chain below, so they run offline and pinned (archite
     stage's. Unicode properties are those of the Unicode version the implementation uses.
   - **Consolas without a font** advances each character 1,126/2,048 em, its advance in every style,
     except characters the previous bullet makes advance nothing, and Wide and Fullwidth characters,
-    which advance 1 em.
+    which advance 1 em. In a pdf, its stand-in is DejaVu Sans Mono (§7.5), which maps only the
+    characters its fonts map and advances each 1,233/2,048 em, with the same exceptions; its ascent
+    and descent are 1,901 and 483. *(C68)*
   - **Lines and heights.** Line break opportunities are UAX #14's as `icu_segmenter` 2.4.0 finds
     them with its default options and its rules for scripts without a dictionary (Unicode 18.0): the
     crate and version the pinned Typst lays pdf out with (D14), though Typst adds models for scripts
@@ -464,8 +470,8 @@ font bytes only through the chain below, so they run offline and pinned (archite
     substitutes: Arial is about 10% wider than Carlito, and Aptos about 4% wider.
 - **Stand-ins** are part of the implementation, identical in every build and host (§13), and every
   distribution that bundles Carlito carries its copyright notice and licence. They are used for
-  measurement, and Carlito also draws pdf text for Calibri and Calibri Light (D13). Docx, pptx and
-  xlsx keep the template's family names.
+  measurement, and Carlito also draws pdf text for Calibri and Calibri Light, and for every family
+  that doesn't resolve (D13, §7.5). Docx, pptx and xlsx keep the template's family names.
 
 ## 4. IR Mapping
 
@@ -668,7 +674,8 @@ Besides the codes above, parsing reports:
   `::: image` says otherwise.
 - **Document properties:** title, author and language come from `meta`, and are not written when `meta`
   lacks them. Everything else (application, dates) is a fixed value (§13). They are never copied from the
-  template (§10.4) or from the rendering library's defaults. *(C44)*
+  template (§10.4) or from the rendering library's defaults. *(C44)* A pdf always states a language,
+  as tagged PDF needs one: `meta.lang`, else the template's, else `en`, as §2 says (§7.4). *(C68)*
 - Sections inside list items and quotes are rendered as emphasized paragraphs, not headings. They
   don't appear in a table of contents or outline, and are not link targets.
 
@@ -904,8 +911,13 @@ the fallbacks.
 Same authoring surface and validation as docx (§6), and the same mapping at the level of blocks and
 runs: §6's table, the misplaced cases in §6.1 and the page geometry in §6.8. §6's OOXML specifics
 (styles, numbering, bookmarks, fields, the house template) are docx's own. *(C66)* Rendered by the
-native PDF renderer via Typst (architecture.md D13), not converted from docx. Fragment links become internal links, and
-headings become PDF outline entries (bookmarks).
+native PDF renderer via Typst (architecture.md D13), not converted from docx.
+
+A pdf looks like the docx the house template would give, in the template's theme: its sizes,
+spacing and indents are the house `.dotx`'s (§6.4) in points (1 pt = 20 twips = 12,700 EMU), and its
+fonts and colours come from the theme. Nothing else of a template's styles applies. Typst breaks
+lines and pages; what the rules below fix is what it is given, so line and page breaks are not
+normative and may differ from measurement's (§3). *(C68)*
 
 ```yaml
 page_size: A4 | Letter   # case-insensitive
@@ -913,13 +925,143 @@ margins: normal | narrow # normal: 72 pt on every side; narrow: 36 pt on every s
 ```
 
 Page geometry precedence, for docx and pdf alike: frontmatter, then a supplied docx template's page
-setup, then A4 / normal, the size and the margins each on its own, as §6.8 reads the template. In pdf, fonts and colors come from the template's theme tokens.
+setup, then A4 / normal, the size and the margins each on its own, as §6.8 reads the template (§7.3).
+
+### 7.1 Theme *(C68)*
+
+- **Tokens.** A pdf takes its template's theme, read as §9.2 reads it: the twelve colours and the
+  major and minor fonts (Latin, East Asian, complex script). A colour slot the theme leaves out or
+  that can't be read takes Office's default, and a font whose Latin typeface is blank Office's
+  (Calibri Light, Calibri). Of a docx or pptx template, a pdf reads only the theme, a docx
+  template's page setup (§7.3) and the template's language (§7.4).
+- **The house theme** applies without a template, or with one without a theme (`no_theme`). It is
+  the house pptx template's, which the house `.dotx` shares: Calibri Light and Calibri; dark 1 and
+  dark 2 `1F2A44`, light 1 `FFFFFF`, light 2 `E8ECF3`, accents 1–6 `2F5BEA`, `00A88F`, `F2A900`,
+  `D64545`, `7A4FD1`, `4A5568`, hyperlink `0563C1`, followed hyperlink `954F72`.
+- **Colours.** A colour *shaded* *s* has each RGB channel multiplied by *s*/255, rounded down, as
+  Word's `w:themeShade` (`2F5BEA` shaded `BF` is `2344AF`). Text is black (`000000`), as Word's
+  automatic colour on a white page.
+
+### 7.2 Blocks and runs *(C68)*
+
+- **Body text** is in the minor font at 11 pt, black, left-aligned, neither justified nor
+  hyphenated, with 8 pt after each paragraph. Lines are 259/240 of single spacing apart, baseline to
+  baseline, where single spacing is the ascent plus descent (§3: `usWinAscent` and `usWinDescent`)
+  of the paragraph's Latin face at its size, as Word spaces lines; a paragraph's first baseline is
+  that face's ascent below its top.
+- **Headings** (§5) are in the major font, regular unless their runs are bold, at 16, 13, 12, 11, 11
+  and 11 pt for levels 1–6, in accent 1 shaded `BF` for levels 1–5 and `80` for level 6, italic at
+  level 4; 12 pt before at level 1 and 2 pt before at levels 2–6, 0 after; kept on a page with the
+  block after them and never split across pages. A section inside a list item or a quote is a
+  paragraph of its context, its runs bold (§5).
+- **Runs.** Bold, italic and strikethrough are drawn as such. Inline code is in the code face
+  (§7.5) at the run's size, with no background. A link is in the theme's hyperlink colour,
+  underlined; one that is also code keeps the code face. A `"\n"` breaks the line. A tab outside a
+  code block is 36 pt of space, Word's default tab interval (a pdf has no tab stops).
+- **Code blocks** are in the code face at 10 pt, single-spaced (the code face's ascent plus
+  descent), on a `F2F2F2` background across the block's available width, 0 before and 8 pt after.
+  Every line is kept, indentation and empty lines included, with no syntax highlighting; a tab
+  advances to the next multiple of 4 columns.
+- **Quotes.** Paragraphs in a quote are italic, centred, in `404040`, indented 43.2 pt on each side,
+  10 pt before and 8 pt after. Every other block in a quote is indented 43.2 pt more than its
+  context; nested quotes add up.
+- **Breaks.** `break` (§5) is an empty body-text line with a ½ pt black rule along its bottom across
+  the available width, and 8 pt after. `::: pagebreak` and `<!-- pagebreak -->` start a new page.
+- **Lists.** A list's level *d* is the number of lists enclosing it, capped at 8. Its markers sit
+  36 × *d* pt from its context's left edge, and its items' text 36 × (*d* + 1) pt, as the house
+  numbering's levels are indented (§6.4). Bullets cycle •, ◦ and ▪ by level. Ordered lists cycle
+  decimal, lower letter and lower roman by level, each number followed by a period, from `start`
+  (else 1); a number a scheme can't write (0 in letters or roman numerals) is written in decimal.
+  Paragraphs of one list have no space between them, and its last keeps 8 pt after. An item's later
+  blocks are indented to its text. A task item's first paragraph begins with ☑ (checked) or ☐
+  (unchecked) and a space (C67), the box in DejaVu Sans Mono Book (§7.5).
+- **Tables** look like §6.6's `Table Grid`: ½ pt black borders inside and out; cell margins 5.4 pt
+  left and right and 0 top and bottom; each cell one body-text paragraph aligned to its column; the
+  header row bold, and repeated at the top of each page the table continues on. The table is
+  indented by its context's left indent, and its column widths are §6.6's (compose), with *W* the
+  available width, the pdf's faces and 5.4 pt margins.
+- **Images** are sized as §6.7 (compose), in points: the available width is the text column (§7.3)
+  less the context's indents, or in a cell its column less the cell's margins; never scaled up
+  unless `::: image width=N%`; then no taller than the text area; aspect kept. A JPEG's EXIF
+  orientation is applied; a GIF is drawn as its first frame, a pdf being static. A `media.link`
+  makes the image a link. Each image is its own block, with 8 pt after.
+
+### 7.3 Pages *(C68)*
+
+- **Geometry.** A docx template gives a pdf its final section's page size, its four margins as
+  magnitudes (a negative top or bottom margin only stops Word moving text for a header or footer)
+  and its gutter, added to the left margin, or to the top where the settings' `w:gutterAtTop` is
+  on; each element counts as §6.8 says. Nothing else of the section applies: a pdf has one column,
+  no page borders and no line numbers. A pptx template gives no page geometry.
+- **No headers, footers or page numbers.** The house `.dotx` has none, and a docx template's are
+  Word content a pdf doesn't draw.
+- **Table of contents.** `::: toc` lists §6.1's entries (every heading of level 1–3 with a title,
+  in document order) in body text, indented 0, 11 and 22 pt by level, with 5 pt after each; each
+  entry links to its heading, and ends with a dot leader and the page number of its heading. The
+  TOC has no title of its own; with no entries it is one empty line of body text.
+
+### 7.4 Document *(C68)*
+
+- **Language.** A pdf's language is §2's: `meta.lang`, else the template's (a docx template's
+  `w:rPrDefault` `w:lang w:val`; a pptx template's `p:defaultTextStyle` first-level `a:defRPr`
+  `lang`), else `en`. A tag gives the pdf its language subtag and, where it has one, its two-letter
+  region subtag; other subtags aren't carried. Every pdf states a language, since tagged PDF needs
+  one (§5).
+- **Metadata.** Title and author come from `meta`, and aren't written when it lacks them (§5).
+  `/Creator` is `Compyla`; no `/Producer`, creation date or modification date is written; the
+  document ID is derived from the title and author only. PDF 1.7.
+- **Outline and links.** Every heading (§5) with a title is a PDF outline entry (a bookmark),
+  nested by level, all six levels. A fragment link (§4.5) is an internal link to its heading; one
+  that resolves to no heading is §6.2's `link_anchor_unresolved`, its text kept without a link.
+- **Tagging.** A pdf is tagged: headings, paragraphs, lists, tables (the header row as header
+  cells), links and figures are in its structure tree, in reading order. An image's alt text is its
+  alternative text, and an image with empty alt text is an artifact (decorative), as in docx
+  (§6.7). A pdf claims no PDF/UA or PDF/A conformance (§15).
+- **Fonts** are embedded as subsets, every face drawn.
+
+### 7.5 Fonts and glyphs *(C68, C69)*
+
+- **Families.** The families §3 checks for a pdf are the ones it draws: the theme's major and minor
+  fonts (Latin, and East Asian and complex script where not empty) and `Consolas`, the code face.
+  Other typefaces a template names (a pptx template's masters and table styles, a docx template's
+  document defaults) aren't checked for a pdf.
+- **The code face** is `Consolas`, resolved through §3's chain. Its stand-in in a pdf is **DejaVu
+  Sans Mono**, in its four styles (Book, Bold, Oblique, Bold Oblique), the monospace font Typst
+  bundles. It is measured by its fixed advance, 1,233/2,048 em, in pdf only (docx and pptx keep
+  Consolas's, §3), and maps the characters its fonts map. Task boxes are always in its Book face,
+  which has ☐ and ☑ (Carlito has neither). A code run's latin face is the code face, and its East
+  Asian and complex faces are the body's.
+- **Drawing.** A character is drawn with the face §3 measures it with: its class's face, else the
+  first of the run's latin, East Asian and complex faces that maps it, else Carlito in the run's
+  style. No other font is used, installed or bundled, apart from the code face's stand-in. A family
+  whose regular style doesn't resolve is drawn with Carlito, as it is measured. A style the output
+  draws that doesn't resolve while its family's regular does is drawn with the regular face; no
+  viewer synthesizes bold or italic in a pdf, so it produces `font_unresolved` once per family and
+  style.
+- **Embedding permission.** A face whose OS/2 `fsType` forbids embedding it in a pdf (the low four
+  bits equal to 2, restricted-licence embedding, or bit 8 set, no subsetting) counts as *not found*
+  for a pdf, so the chain goes on (§3).
+- **Missing glyphs.** A character a pdf draws that no face of its chain maps produces
+  `glyph_missing`, once per distinct character, at the first block that draws it, and is drawn as
+  its class face's `.notdef`. Characters that advance nothing (§3) are exempt, and line breaks and
+  tabs are layout. What is checked: run text, code, cell text, and heading text, which TOC entries
+  repeat; not alt text, link destinations or metadata. List markers can't be missing: Carlito, which
+  ends every chain, maps them all. An unresolved image's fallback text (§5) isn't checked, since its
+  image is already reported. `glyph_missing` is validate-stage, so `lint --strict` and `convert
+  --strict` agree (C40); rendering doesn't report it again. *(C69)*
+- **Typst is given data only** (§12.2): the Typst source a renderer compiles is fixed for an
+  implementation version and reads the composed document as data, so no document text, slug or alt
+  text is ever spliced into markup. The Typst version is part of the implementation (§13), not of
+  this specification.
+
+### 7.6 Validation
 
 | Code | Severity | When |
 |------|----------|------|
 | `invalid_page_size` | warning | `page_size` isn't `A4` or `Letter`; the template's or A4 is used. At the key's line |
 | `invalid_margins` | warning | `margins` isn't `normal` or `narrow`; the template's or normal is used. At the key's line |
-| `glyph_missing` | warning | Render stage: text contains characters no available font can display (CJK, emoji, ☑/☐ without a font that has them). Typst doesn't report these. Implementations find glyphs laid out as `.notdef` (glyph id 0) in the laid-out document |
+| `glyph_missing` | warning | Validate stage: a character the pdf draws that no face of its chain maps (§7.5), such as CJK or emoji where no font has them; once per distinct character, at the first block drawing it *(C69)* |
+| `font_unresolved` | warning | §3, and in pdf a style the output draws that doesn't resolve while its family's regular does (§7.5) |
 
 Plus every code in §6.3.
 
@@ -1649,7 +1791,7 @@ The core performs no I/O (architecture.md D11). Hosts supply resolvers:
 | Format | Accepted templates |
 |--------|--------------------|
 | docx | `.docx`, `.dotx` |
-| pdf | `.docx`, `.dotx` (page setup and theme tokens) or `.pptx`, `.potx` (theme tokens) |
+| pdf | `.docx`, `.dotx` (page setup, theme tokens and language) or `.pptx`, `.potx` (theme tokens and language); nothing else of either, so no styles, headers or footers (§7) |
 | pptx | `.pptx`, `.potx` |
 | xlsx | `.docx`, `.dotx`, `.pptx`, `.potx` (theme tokens, §9.2). `.xlsx`/`.xltx` produce `xlsx_template_unsupported` (warning) and are not used |
 
@@ -1815,7 +1957,8 @@ fonts, an empty workbook) have no `line`.
   returns all three.
 - `layout_not_in_template` is validate-stage whenever a template is available, and `font_unresolved`
   always is (an operation without a font resolver resolves nothing through it, §3), so `lint` and
-  `convert` agree. *(C62)*
+  `convert` agree. *(C62)* So is `glyph_missing`, found from the faces measurement resolves (§7.5).
+  *(C69)*
 - **Order.** Operations return diagnostics sorted by line (diagnostics without a line first), then
   column (absent first), then code, then path (absent first). Paths compare in document order:
   reference token by token, array indices numerically and other tokens as strings, and a path comes
@@ -1888,8 +2031,9 @@ The engine processes untrusted input: LLM output, and anything submitted to the 
   are allowlisted (§4.5). HTML is never rendered (§4.8). Templates are macro-free and stripped of
   active and external content (§10.4).
 - **No injection into target formats.** Renderers MUST NOT let IR text be interpreted as markup or
-  code in any target language. XML text is escaped. Text reaches Typst only as data (Typst inputs)
-  or through an escape function proven by fixtures with hostile content, never spliced into markup.
+  code in any target language. XML text is escaped. Text reaches Typst only as data, read by a
+  Typst source fixed for the implementation version, never spliced into markup (§7.5); fixtures
+  with hostile content prove it. *(C68)*
 - **Typst sandbox.** Typst's file access exposes only the generated document, resolved assets and
   fonts: no filesystem, no package downloads, and a fixed document date.
 - **Bounded work** (§12.1). Template packages are checked for path traversal, decompression bombs and
@@ -1938,7 +2082,11 @@ The engine processes untrusted input: LLM output, and anything submitted to the 
 - **Footnotes:** native footnotes in docx/pdf; pptx/xlsx have no equivalent.
 - **Charts:** `::: chart bar` over a table → native editable charts in pptx/xlsx.
 - **Subscript/superscript** (`<sub>`, `<sup>`) as marks, and **SVG** images.
-- **Accessibility:** a warning for images without alt text; tagged PDF.
+- **Accessibility:** a warning for images without alt text; PDF/UA conformance for pdf, which is
+  tagged but claims none (§7.4), since Typst's PDF/UA mode refuses a document without a title or an
+  image without alt text.
+- **pdf from a docx template:** its paragraph and table styles, headers, footers and page numbers,
+  which a pdf doesn't take (§7); page numbers in pdf output generally.
 - **End positions** on IR nodes (useful for editor diagnostics).
 - **Lenient typed values:** accept `$120,000` in currency columns.
 - **Whole-column ranges** (`SUM(B:B)`) translated to the table's own rows.
