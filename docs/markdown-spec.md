@@ -647,7 +647,7 @@ Besides the codes above, parsing reports:
 
 | IR | docx | pdf | pptx | xlsx |
 |----|------|-----|------|------|
-| `break` | Horizontal rule *(C19)* | Horizontal rule *(C19)* | **Slide break** (§8.1) | Ignored, no diagnostic |
+| `break` | Horizontal rule *(C19)*, §6 | Horizontal rule *(C19)* | **Slide break** (§8.1) | Ignored, no diagnostic |
 | `"\n"` in run text | Line break | Line break | Line break | Line break in the cell, with wrap text on |
 | `link` | Hyperlink | Link annotation | Hyperlink | Cell hyperlink (§9.5) |
 | `media` | Picture | Image | Picture | Ignored (§9.1) |
@@ -677,40 +677,71 @@ Besides the codes above, parsing reports:
 Output is written **into the template** (architecture.md D12). IR nodes map to the template's styles
 by **style name**, compared case-insensitively against the names stored in the template. Word stores
 built-in style names in English (e.g. `heading 1`) whatever the user's language. A style missing from
-the template is added from the house template.
+the template is added from the house template (§6.4). *(C66)*
+
+Units: page and paragraph geometry is in twips (1/20 pt), drawings in EMU (1 twip = 635 EMU), and
+every conversion rounds down in integer arithmetic. Decisions about placement and size (the
+available width, column widths, image sizes, numbering instances, bookmark names, TOC entries, the
+page geometry and misplacement) are the compose stage's (architecture.md D15), so `lint` and
+`convert` share them; the renderer writes them.
 
 | IR | Word output |
 |----|-------------|
-| `section` level n title | Paragraph style `Heading n`; the template's heading numbering, if any, applies |
+| `section` level n title | Paragraph style `heading n`; the template's heading numbering, if any, applies. A section inside a list item or a quote (§5) is a paragraph of its context's style, its runs bold |
 | `paragraph` | `Normal` |
-| bold / italic / strike runs | Character formatting |
+| bold / italic / strike runs | Direct formatting |
 | code runs | Character style `Inline Code` |
-| link runs | The `Hyperlink` character style |
-| `quote` | Paragraphs inside it use `Quote`; other blocks inside it render normally, indented |
-| `table` | The template's default table style; the header row repeats across pages |
-| `code` | Paragraph style `Code`; no syntax highlighting |
-| `media` | Inline picture (§5) |
-| `list` | The template's bullet and numbering definitions. Each IR list is its own numbering instance (restarting at `start`). Nesting beyond 9 levels renders at the 9th level |
-| task-list item | Checkbox glyph (☐ / ☒), not an interactive control |
+| link runs | Character style `Hyperlink`. A run that is also code takes `Hyperlink` and the fonts `Inline Code` resolves to, written directly (`w:rFonts`) |
+| `"\n"` in run text; a tab | `w:br`; `w:tab` |
+| `quote` | Paragraphs inside it use `Quote`. Every other block inside it is indented by the `Quote` style's resolved left indent (else 720 twips), added to its context's; nested quotes add up |
+| `table` | §6.6 |
+| `code` | One paragraph in style `Code`, each line ending with `w:br`, indentation and empty lines kept; no syntax highlighting |
+| `media` | Inline picture (§6.7) |
+| `list` | §6.5 |
+| task-list item | ☑ (checked) or ☐ (unchecked) and a space at the start of the item's first paragraph, after its bullet or number; not an interactive control *(C67)* |
+| `break` | An empty `Normal` paragraph with a single ½ pt bottom border |
 
-Headers, footers, page size and margins come from the template. `page_size` and `margins` in
-frontmatter override the page geometry (§7).
+Headers, footers, page size and margins come from the template; `page_size` and `margins` in
+frontmatter override the page geometry (§6.8).
 
 ### 6.1 Directives
 
 | Directive | Effect |
 |-----------|--------|
-| `::: toc` | Table-of-contents field covering heading levels 1–3 (§5), updated when the file is opened |
-| `::: pagebreak` / `<!-- pagebreak -->` | Page break |
-| `::: image width=N%` | Sizes the images it wraps, or, when empty, the immediately following block if it is a `media` block; otherwise `directive_misplaced` |
+| `::: toc` | A table of contents (below) |
+| `::: pagebreak` / `<!-- pagebreak -->` | A paragraph holding only `w:br w:type="page"` |
+| `::: image width=N%` | Sizes the images it wraps, or, when empty, the immediately following block if it is a `media` block (§6.7) |
 
 Other directives: see §1.5.
 
+**Table of contents.** `::: toc` is a `w:sdt` with a `w:docPartObj` (gallery `Table of Contents`,
+unique) holding the field `TOC \o "1-3" \h \z \u`. Its cached result is one paragraph per heading of
+level 1–3 (§5) anywhere in the document, before or after the TOC, other than one with an empty
+title, in document order: in style `toc n`, holding the heading's plain text as an internal
+hyperlink to its bookmark (§6.2), with no page number. The output doesn't ask Word to update fields
+(no `w:updateFields`, no `w:dirty`), so it opens with no prompt; updating the field adds page
+numbers. With no entries, the result is one empty paragraph. The TOC has no title of its own.
+*(C66)*
+
+**Misplaced** (§1.5) *(C66)*:
+- `::: image` with no image to apply to: empty and not followed by a `media` block, or wrapping none;
+- `::: toc` or `::: pagebreak` inside a list item or a quote (at any depth), where neither a field
+  nor a page break can sit in the flow.
+
 ### 6.2 Fragment links
 
-Every heading (§5) gets a bookmark named after its slug (§4.5). A fragment link resolving to a slug
-becomes an internal hyperlink. A fragment that matches no slug produces `link_anchor_unresolved`
-(warning), and the text is kept without a link.
+Every heading (§5) gets a bookmark around its paragraph's content, named `_cmp` followed by its
+ordinal among headings in document order (from 1). Slugs (§4.5) can't be bookmark names: Word takes
+only letters, digits and underscores, at most 40 characters, starting with a letter or underscore.
+The leading underscore hides the bookmarks from Word's bookmark list, as Word's own `_Toc`
+bookmarks are. Where a kept part (a header, a footer) already has a bookmark of that name, compared
+without case, it is followed by `_2`, `_3`, …, the first unused. Bookmark IDs count from 0 in
+document order, skipping IDs kept parts use. *(C66)*
+
+An external link destination is a `w:hyperlink` with an external relationship. A fragment link
+resolving to a slug is a `w:hyperlink` whose `w:anchor` names that heading's bookmark. A fragment
+that matches no slug produces `link_anchor_unresolved` (warning), and the text is kept without a
+link.
 
 ### 6.3 Validation
 
@@ -723,8 +754,134 @@ becomes an internal hyperlink. A fragment that matches no slug produces `link_an
 | `link_anchor_unresolved` | warning | §6.2 |
 | `invalid_page_size` / `invalid_margins` | warning | §7 |
 | `invalid_directive_args` / `unknown_directive_option` | warning | §1.6 |
-| `unknown_directive` / `directive_misplaced` | warning | §1.5 |
+| `unknown_directive` / `directive_misplaced` | warning | §1.5, §6.1 |
 | `font_unresolved` | warning | §3, §11.2 |
+
+### 6.4 Styles and the house template *(C66)*
+
+**Lookup.** A style of the needed type (paragraph, character, table or numbering) with the name
+wins. A same-named style of another type counts only through its `w:link` to a style of the needed
+type; otherwise the style is missing. A template style's `w:basedOn` chain is followed for at most
+32 steps (§12.1): a cycle or a longer chain ends there, as if it had reached the document defaults.
+
+**Adding.** A missing style is copied from the house template, and so is each style its `w:basedOn`
+and `w:next` name, in turn, each found by the same lookup first. References are rewritten to the IDs
+the styles end up with. An added style keeps its house ID unless the template uses it (compared
+without ASCII case); then it takes the ID followed by `-2`, `-3`, …, the first unused. It keeps its
+house name unless a style of another type has it; then it is named `<name> (Compyla)`, followed by
+` 2`, ` 3`, … if that is taken too. Added styles never carry `w:default`. A template without a
+styles part takes the house styles part whole (`no_styles_xml`, §10.4).
+
+**The house template** is a bundled `.dotx`: A4 portrait, 1,440-twip margins, 708-twip header and
+footer distances, no headers, footers or body content. Its theme is the house pptx template's
+(Calibri Light and Calibri, the Office colours). Its document defaults are the minor theme font at
+11 pt, 160 twips after a paragraph and a line pitch of 259/240. Its styles, named as Word stores
+them:
+
+| Name | Type | Properties |
+|------|------|------------|
+| `Normal` | paragraph, default | The document defaults |
+| `heading 1`–`heading 6` | paragraph | Major theme font; 16, 13, 12, 11, 11, 11 pt; colour `2F5496` (accent 1, darker 25%) for 1–5 and `1F3763` for 6; italic at 4; 240 twips before at 1 and 40 at 2–6, 0 after; keep with next, keep lines; outline levels 0–5; next `Normal` |
+| `Quote` | paragraph | Italic, centred, colour `404040`, 864-twip indent on each side, 200 before, 160 after |
+| `Code` | paragraph | Consolas 10 pt, shading `F2F2F2`, single line pitch, 0 before, 160 after; next `Normal` |
+| `List Paragraph` | paragraph | 720-twip left indent, contextual spacing |
+| `toc 1`–`toc 3` | paragraph | 100 after; left indents 0, 220 and 440 |
+| `Default Paragraph Font` | character, default | — |
+| `Inline Code` | character | Consolas |
+| `Hyperlink` | character | Theme colour `hyperlink`, single underline |
+| `Normal Table` | table, default | Cell margins 108 left and right |
+| `Table Grid` | table | Based on `Normal Table`; single ½ pt borders inside and out, colour auto |
+| `No List` | numbering, default | — |
+
+Every style is based on `Normal` or its type's default, and none has a `w:link`. Its numbering part
+holds two `multilevel` abstract numberings, each level *n* (0–8) with a left indent of 720 × (*n* +
+1) and a hanging indent of 360: `Compyla Bullet`, its levels cycling • (U+2022), ◦ (U+25E6) and ▪
+(U+25AA), and `Compyla Number`, cycling decimal, lower letter and lower roman, each `%n.`. Its
+settings: a default tab stop of 720, compatibility mode 15, no `w:updateFields`, no `w:rsids`.
+
+### 6.5 Lists *(C66)*
+
+- **Numbering.** A bullet list uses the abstract numbering of the template's `List Bullet` paragraph
+  style, and an ordered list that of `List Number`, reached through the style's `w:numPr/w:numId`
+  and, where that abstract numbering names a numbering style (`w:numStyleLink`), one more hop
+  through it. Where the style, its numbering or the hop is missing, the house `Compyla Bullet` or
+  `Compyla Number` is added, with a numbering part (its relationship and content type) if the
+  template has none. Added abstract numbering and instance IDs follow the template's highest, in
+  document order.
+- **Instances and levels.** Every IR list is its own instance (`w:num`), at level *d*: the number of
+  lists enclosing it, capped at 8, so nesting beyond 9 levels renders at the 9th. An ordered list's
+  instance overrides its level's start with `start`, else 1. Kinds nest freely: a bullet list inside
+  an ordered one uses the bullet numbering at its own level. An ordered list whose `start` is
+  outside 0–32,767, which Word can't number, is written as text: each item's first paragraph begins
+  with its number, a period and a tab, at the level's indentation, with no numbering.
+- **Items.** An item's first paragraph is `List Paragraph` with `w:numPr`, so it keeps its bullet or
+  number even when empty. Its later blocks have none: their paragraphs are `List Paragraph`, and
+  every block takes the level's left indent (from the numbering level's `w:ind`), added to its
+  context's.
+
+### 6.6 Tables *(C66)*
+
+A table uses the template's default table style, unless there is none or it is named `Normal Table`
+(Word's built-in, which has no borders); then `Table Grid`, added from the house template if
+missing (§6.4). The first row is the header: it is marked `w:tblHeader`, so it repeats across pages,
+and its runs are bold. `w:tblLook` turns on the first row and banded rows only. Each cell is one
+`Normal` paragraph whose `w:jc` is its column's alignment (`left`, `center`, `right`, none for
+`null`); an empty cell holds an empty paragraph. The table is indented by its context's left indent.
+
+**Column widths** (compose). The layout is fixed (`w:tblLayout w:type="fixed"`), and the table's
+width is its context's available width *W* (§6.7), written in twips on `w:tblW`, each `w:gridCol`
+and each `w:tcW`. A column's *natural* width is its widest cell line (a cell's text breaks only at
+`"\n"`), and its *minimum* the widest unbreakable segment (UAX #14) in any of its cells, each
+measured as §3 measures, in the cell's resolved run fonts (bold in the header), plus the cell's
+left and right margins (the table style's `w:tblCellMar`, else 108 twips each). A column whose cells
+are all empty has its margins as both. Then:
+- if the natural widths sum to at most *W*, each column gets its natural width, scaled up in
+  proportion to fill *W*;
+- else, if the minimums sum to at most *W*, each column gets its minimum plus a share of the rest in
+  proportion to its natural width less its minimum;
+- else each column gets a share of *W* in proportion to its minimum.
+
+Each width rounds down, and the last column takes the remainder.
+
+### 6.7 Images *(C66)*
+
+An image is an inline picture (`wp:inline`). Pictures are numbered in document order: `wp:docPr`
+and `pic:cNvPr` IDs from 1, named `Picture n`, with `descr` set to the alt text (empty when it is).
+A `media.link` is a click link on `wp:docPr`, external or to a bookmark as for runs (§6.2). A JPEG's
+EXIF orientation is applied as in pptx (§8.8).
+
+**Size** (compose). The *available width* is the text column of the output's section (§6.8): the
+page width less the left and right margins and the gutter; with equal-width columns, one column's
+width; with unequal ones, the first column's. Inside a list item or a quote, it is less the
+context's left indent (and a quote's right indent). Inside a table cell, it is the column's width
+less the cell's margins. An image is sized as §5 says, or by `::: image width=N%` to N% of the
+available width, which may scale it up. Then, if it is taller than the text area (the page height
+less the top and bottom margins, as magnitudes), it is scaled down to that height. The aspect ratio
+is kept, and sizes are in EMU at 9,525 EMU per pixel at 96 DPI, rounded down.
+
+### 6.8 Sections and page geometry *(C66)*
+
+The output has one section: the template's final body `w:sectPr`, kept whole (header and footer
+references, columns, title page, page numbering, …). Section breaks inside the template's body go
+with the body, and headers and footers only they referenced go with them (§10.4).
+
+`page_size` (§7) sets `w:pgSz`'s width and height (A4 11,906 × 16,838, Letter 12,240 × 15,840),
+swapped where the template's page is landscape (`w:orient="landscape"`, or wider than tall).
+`margins` sets `w:pgMar`'s top, right, bottom and left (1,440 for `normal`, 720 for `narrow`), and
+keeps its header, footer and gutter. Size and margins fall back separately: frontmatter, then the
+template's element, then A4 and 1,440. The template's `w:pgSz` counts only with a width and a height
+greater than 0, and its `w:pgMar` only with all four sides at least 0; otherwise it counts as
+absent. A template with no final `w:sectPr` gets one with the defaults and 708-twip header and
+footer distances.
+
+### 6.9 Language and fonts *(C66)*
+
+- **Language.** With `meta.lang` (§2), the document defaults' run properties (`w:rPrDefault`) take
+  `w:lang w:val`, keeping its other attributes, and the core properties `dc:language`. Without it,
+  the template's language stands.
+- **Fonts.** A docx output embeds no fonts of its own. A template's embedded fonts (their parts,
+  `w:fontTable` entries, and the `w:embedTrueTypeFonts` and `w:saveSubsetFonts` settings) are kept as
+  they are. Pinned fonts (§3) serve measurement only, and the viewer substitutes a family it lacks.
 
 ## 7. Profile: pdf
 
@@ -738,13 +895,13 @@ margins: normal | narrow # normal: 72 pt on every side; narrow: 36 pt on every s
 ```
 
 Page geometry precedence, for docx and pdf alike: frontmatter, then a supplied docx template's page
-setup, then A4 / normal. In pdf, fonts and colors come from the template's theme tokens.
+setup, then A4 / normal, the size and the margins each on its own, as §6.8 reads the template. In pdf, fonts and colors come from the template's theme tokens.
 
 | Code | Severity | When |
 |------|----------|------|
 | `invalid_page_size` | warning | `page_size` isn't `A4` or `Letter`; the template's or A4 is used. At the key's line |
 | `invalid_margins` | warning | `margins` isn't `normal` or `narrow`; the template's or normal is used. At the key's line |
-| `glyph_missing` | warning | Render stage: text contains characters no available font can display (CJK, emoji, ☐/☒ without a font that has them). Typst doesn't report these. Implementations find glyphs laid out as `.notdef` (glyph id 0) in the laid-out document |
+| `glyph_missing` | warning | Render stage: text contains characters no available font can display (CJK, emoji, ☑/☐ without a font that has them). Typst doesn't report these. Implementations find glyphs laid out as `.notdef` (glyph id 0) in the laid-out document |
 
 Plus every code in §6.3.
 
@@ -1554,8 +1711,9 @@ masters, layouts, headers and footers, and replaces its content. In addition:
 
 Returns the template report (`spec/template-report.schema.json`):
 - kind, theme fonts and colors, and referenced fonts (with whether each is embedded)
-- for docx: styles and the final section's page setup (Word's defaults, Letter with 1-inch margins,
-  where the template gives none)
+- for docx: styles and the final section's page setup, read as §6.8 reads it; where the template
+  gives no size or no margins, those the output uses, A4 (595.3 × 841.9 pt) and 72 pt margins,
+  not Word's Letter *(C67)*
 - for pptx: slide size, and layouts in master order with their OOXML type and placeholders
 - template-level issues: diagnostics without a line (`no_theme`, `no_styles_xml`, `template_invalid`)
 
@@ -1693,11 +1851,14 @@ particular, it needs to keep only the diagnostics it may report (§11.2). *(C47)
 | Image size, encoded / decoded | 50 MiB / 100 megapixels |
 | Template package, compressed / uncompressed / entries / compression ratio | 50 MiB / 256 MiB / 10,000 / 100:1 |
 | Elements in a template XML part read as a tree (a docx body is searched, not read whole) | 500,000 |
+| Steps followed along a template style's `w:basedOn` chain (§6.4) *(C66)* | 32 |
 | Font file, from a template or a resolver *(C62)* | 64 MiB |
 | Faces in a font collection; tables in a face; character-map encoding records in a face *(C62)* | 256; 512; 64 |
 
 A font over a limit, or bytes that don't parse, count as *not found* (§3), and resolution goes
 on down the chain rather than the operation failing, since the output can still name the family.
+A style chain past its limit ends there (§6.4) rather than failing the operation, since the
+styles read so far still apply.
 Shaping work is bounded too, so a hostile layout table can't hang an operation; a run whose shaping
 reaches the bound is measured as shaped so far.
 
