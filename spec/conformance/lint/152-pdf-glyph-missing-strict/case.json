@@ -1,0 +1,12 @@
+{
+  "description": "lint/151 under strict: `glyph_missing` is validate-stage and strict-promotable, so lint reports the errors convert would block on (C40, C69).",
+  "spec": [
+    "§7.5",
+    "§11.1",
+    "C40",
+    "C69"
+  ],
+  "oracle": "none",
+  "format": "pdf",
+  "strict": true
+}

@@ -387,20 +387,31 @@ WML = "application/vnd.openxmlformats-officedocument.wordprocessingml"
 
 # ---------------------------------------------------------------- fonts
 
-def tiny_font():
-    """A minimal TrueType font (head, hhea, maxp, hmtx, and a cmap mapping `a`), for fixtures that
-    need a font the engine reads; its names don't matter, as a single font is used whatever they
-    say (markdown-spec.md §3)."""
+def tiny_font(chars="a", fs_type=None):
+    """A minimal TrueType font (head, hhea, maxp, hmtx, and a cmap mapping each of `chars`, all in
+    the BMP), for fixtures that need a font the engine reads; its names don't matter, as a single
+    font is used whatever they say (markdown-spec.md §3). With `fs_type`, it also has a version 0
+    OS/2 table with that `fsType`, its embedding permissions (§7.5)."""
     import struct
+    points = sorted({ord(c) for c in chars})
+    assert points and points[-1] < 0xFFFF
+    glyphs = len(points) + 1
     head = struct.pack(">IIIIHH16x4hHHhhh", 0x00010000, 0, 0, 0x5F0F3CF5, 0, 1000, 0, 0, 0, 0, 0, 0, 0, 0, 0)
-    hhea = struct.pack(">I15hH", 0x00010000, *([0] * 15), 2)
-    maxp = struct.pack(">IH", 0x00005000, 2)
-    hmtx = struct.pack(">4H", 500, 0, 600, 0)
-    # cmap: one Unicode BMP record; format 4 with `a` → glyph 1 and the closing 0xFFFF segment.
-    a = ord("a")
-    sub = struct.pack(">16H", 4, 32, 0, 4, 0, 0, 0, a, 0xFFFF, 0, a, 0xFFFF, (1 - a) & 0xFFFF, 1, 0, 0)
+    hhea = struct.pack(">I15hH", 0x00010000, *([0] * 15), glyphs)
+    maxp = struct.pack(">IH", 0x00005000, glyphs)
+    hmtx = struct.pack(f">{2 * glyphs}H", 500, 0, *[600, 0] * len(points))
+    # cmap: one Unicode BMP record; format 4 with a segment per character (the n-th → glyph n) and
+    # the closing 0xFFFF segment.
+    segments = len(points) + 1
+    sub = struct.pack(f">7H{segments}HH{segments}H{segments}H{segments}H",
+                      4, 16 + 8 * segments, 0, 2 * segments, 0, 0, 0,
+                      *points, 0xFFFF, 0, *points, 0xFFFF,
+                      *[(i + 1 - p) & 0xFFFF for i, p in enumerate(points)], 1, *[0] * segments)
     cmap = struct.pack(">HHHHI", 0, 1, 0, 3, 12) + sub
-    tables = sorted([(b"cmap", cmap), (b"head", head), (b"hhea", hhea), (b"hmtx", hmtx), (b"maxp", maxp)])
+    tables = [(b"cmap", cmap), (b"head", head), (b"hhea", hhea), (b"hmtx", hmtx), (b"maxp", maxp)]
+    if fs_type is not None:
+        tables.append((b"OS/2", struct.pack(">HhHHH68x", 0, 0, 400, 5, fs_type)))
+    tables = sorted(tables)
     out = struct.pack(">IHHHH", 0x00010000, len(tables), 0, 0, 0)
     body, offset = b"", 12 + 16 * len(tables)
     for tag, data in tables:
@@ -654,6 +665,20 @@ def main(root=ROOT):
     (fonts / "broken.ttf").write_bytes(b"This isn't a font.\n")
     docx(root / "lint/145-docx-embedded-fonts/brand.dotx", patch=docx_fonts)
     pptx(root / "lint/146-pdf-potx-fonts/brand.potx", main_type="template")
+    # A pdf's fonts (§7.5, C68): theme fonts pinned in regular only, for a pdf and for docx; a font
+    # whose embedding permissions forbid it in a pdf; and a template naming many families, of which
+    # a pdf checks only the theme's, with its heading East Asian font mapping 東 and 京.
+    for case in ["lint/154-pdf-font-style-unresolved", "lint/155-docx-font-style-unresolved"]:
+        docx(root / case / "brand.dotx")
+        (root / case / "tiny.ttf").write_bytes(tiny_font())
+    restricted = root / "lint/156-pdf-font-restricted"
+    pptx(restricted / "brand.potx", main_type="template")
+    (restricted / "tiny.ttf").write_bytes(tiny_font())
+    (restricted / "restricted.ttf").write_bytes(tiny_font(fs_type=2))
+    resolved = root / "lint/157-pdf-theme-font-resolved"
+    pptx(resolved / "brand.potx", main_type="template", patch=pptx_fonts)
+    (resolved / "tiny.ttf").write_bytes(tiny_font())
+    (resolved / "mincho.ttf").write_bytes(tiny_font("東京"))
     # A notes master related by a type in another case (§8.8, §10.4).
     pptx(root / "render/125-pptx-notes-master-type-case/brand.potx", main_type="template", patch=odd_notes_master)
 
