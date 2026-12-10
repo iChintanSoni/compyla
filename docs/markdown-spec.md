@@ -122,8 +122,8 @@ prototype.
 | C63 | Text in pptx is measured against its box as PowerPoint lays it out: insets, styles inherited along placeholder, layout, master and presentation, UAX #14 lines (by `icu_segmenter`, Unicode 18.0) whose trailing spaces hang, a pitch of 1.2 × the size × the spacing (the last line ending at the face's descent, below ¾ of its pitch), paragraph spacing, tab stops from the inset, capitals, and table rows that grow with their text. `content_overflow` is validate-stage, once for each box. A box that shrinks text (`normAutofit`) gets PowerPoint's scale written, and reports only when 25% doesn't fit; `spAutoFit` is measured as fixed (§3, §8.6, §8.7) | `content_overflow` was render-stage and how text was measured wasn't specified; PowerPoint doesn't autofit a file it opens, so a shrinking template's text overflowed until someone edited it | lint and render fixtures (#82) |
 | C64 | In a table row, backslashes pair up before a pipe: `a\\|` ends the cell after `a\`, and `raw` keeps the `\\`; only `\|` is unescaped (§4.6) | The split read `\|` inside `\\|` as an escaped pipe, so with comrak 1.x the cells fell out of step and a cell was dropped silently; the prototype splits there but also unescapes `\\` in `raw` | parse/131 |
 | C65 | Where this document and a fixture disagree, this document decides, and the wrong side is corrected (§0.1). `validate` diagnostics come from profiles and composing, and `render` diagnostics from reading templates and serializing (§11.2) | The fixture won until the next revision, though `CLAUDE.md` said the spec decides; §11.2 said render diagnostics come from composing, which D15, C62 and C63 had moved to validate | — |
-| C66 | §6 specifies the docx output: style lookup and adding from a specified house template; lists with their numbering, instances and levels; tables in a bordered style with measured columns; images and their available width; code blocks as one paragraph; hidden bookmark names; the TOC field, opening with linked entries and no prompt; one section and its page geometry; `toc` and `pagebreak` misplaced inside list items and quotes in docx and pdf; language and fonts. The `basedOn` chain is followed for 32 steps (§6, §12.1) | §6 left these to the implementation, so two renderers could differ on each; bookmarks named after slugs made names Word repairs, and the default table style has no borders | lint/147–149; render fixtures in #108 |
-| C67 | Task items are ☑/☐ in every format, and `inspect_template` reports a docx template's missing page size or margins as the output's A4 and 72 pt, each element counting only when complete (§6, §6.8, §10.5) | §6 said ☐/☒ while §8.8 said ☑/☐; inspect reported Word's Letter with 1-inch margins while the output used A4, and mixed a template's partial values with defaults | inspect/104, inspect/114, inspect/115 |
+| C66 | §6 specifies the docx output: style lookup and adding from a specified house template; lists with their numbering, instances and levels; tables in a bordered style with measured columns; images and their available width; code blocks as one paragraph; hidden bookmark names; the TOC field, opening with linked entries and no prompt; one section and its page geometry; `toc` and `pagebreak` misplaced inside list items and quotes in docx and pdf; headings inside an omitted container are no link targets; language and fonts; pdf shares §6's mapping at the level of blocks only. The `basedOn` chain is followed for 32 steps (§6, §7, §12.1) | §6 left these to the implementation, so two renderers could differ on each; bookmarks named after slugs made names Word repairs, the default table style has no borders, and a heading in omitted notes counted as a link target | lint/147–150; render fixtures in #108 |
+| C67 | Task items are ☑/☐ in every format, and `inspect_template` reports a docx template's missing page size or margins as the output's A4 and 72 pt, each element counting only when complete, top and bottom margins possibly negative, and margins only when they leave room for text (§6, §6.8, §10.5) | §6 said ☐/☒ while §8.8 said ☑/☐; inspect reported Word's Letter with 1-inch margins while the output used A4, mixed a template's partial values with defaults, refused negative margins and reported margins wider than the page | inspect/104, inspect/114–117 |
 
 0.2 also corrects 0.1's *text* in one place where the prototype was right: `---` in xlsx is ignored
 without a diagnostic (§5).
@@ -718,22 +718,25 @@ Other directives: see §1.5.
 
 **Table of contents.** `::: toc` is a `w:sdt` with a `w:docPartObj` (gallery `Table of Contents`,
 unique) holding the field `TOC \o "1-3" \h \z \u`. Its cached result is one paragraph per heading of
-level 1–3 (§5) anywhere in the document, before or after the TOC, other than one with an empty
+level 1–3 (§5) anywhere in the output, before or after the TOC, other than one with an empty
 title, in document order: in style `toc n`, holding the heading's plain text as an internal
-hyperlink to its bookmark (§6.2), with no page number. The output doesn't ask Word to update fields
+hyperlink to its bookmark (§6.2), with no character style (as in Word's own TOC) and no page
+number. The output doesn't ask Word to update fields
 (no `w:updateFields`, no `w:dirty`), so it opens with no prompt; updating the field adds page
 numbers. With no entries, the result is one empty paragraph. The TOC has no title of its own.
 *(C66)*
 
 **Misplaced** (§1.5) *(C66)*:
 - `::: image` with no image to apply to: empty and not followed by a `media` block, or wrapping none;
-- `::: toc` or `::: pagebreak` inside a list item or a quote (at any depth), where neither a field
-  nor a page break can sit in the flow.
+- a `toc` or `pagebreak` marker inside a list item or a quote (at any depth; only the comment
+  form, §1.4, can be there), where neither a field nor a page break can sit in the flow.
 
 ### 6.2 Fragment links
 
-Every heading (§5) gets a bookmark around its paragraph's content, named `_cmp` followed by its
-ordinal among headings in document order (from 1). Slugs (§4.5) can't be bookmark names: Word takes
+Every heading (§5) in the output gets a bookmark around its paragraph's content, named `_cmp`
+followed by its ordinal among those headings in document order (from 1). A heading inside a
+container the profile omits (`notes`, §1.5) is not in the output: it has no bookmark, takes no
+ordinal and is no TOC entry, and a fragment matching only its slug is unresolved. Slugs (§4.5) can't be bookmark names: Word takes
 only letters, digits and underscores, at most 40 characters, starting with a letter or underscore.
 The leading underscore hides the bookmarks from Word's bookmark list, as Word's own `_Toc`
 bookmarks are. Where a kept part (a header, a footer) already has a bookmark of that name, compared
@@ -776,14 +779,14 @@ styles part takes the house styles part whole (`no_styles_xml`, §10.4).
 
 **The house template** is a bundled `.dotx`: A4 portrait, 1,440-twip margins, 708-twip header and
 footer distances, no headers, footers or body content. Its theme is the house pptx template's
-(Calibri Light and Calibri, the Office colours). Its document defaults are the minor theme font at
+(Calibri Light and Calibri, accent 1 `2F5BEA`). Its document defaults are the minor theme font at
 11 pt, 160 twips after a paragraph and a line pitch of 259/240. Its styles, named as Word stores
 them:
 
 | Name | Type | Properties |
 |------|------|------------|
 | `Normal` | paragraph, default | The document defaults |
-| `heading 1`–`heading 6` | paragraph | Major theme font; 16, 13, 12, 11, 11, 11 pt; colour `2F5496` (accent 1, darker 25%) for 1–5 and `1F3763` for 6; italic at 4; 240 twips before at 1 and 40 at 2–6, 0 after; keep with next, keep lines; outline levels 0–5; next `Normal` |
+| `heading 1`–`heading 6` | paragraph | Major theme font; 16, 13, 12, 11, 11, 11 pt; colour theme accent 1 shaded `BF` (`w:themeColor="accent1" w:themeShade="BF"`, `w:val` `2344AF`) for 1–5 and shaded `80` (`172D75`) for 6; italic at 4; 240 twips before at 1 and 40 at 2–6, 0 after; keep with next, keep lines; outline levels 0–5; next `Normal` |
 | `Quote` | paragraph | Italic, centred, colour `404040`, 864-twip indent on each side, 200 before, 160 after |
 | `Code` | paragraph | Consolas 10 pt, shading `F2F2F2`, single line pitch, 0 before, 160 after; next `Normal` |
 | `List Paragraph` | paragraph | 720-twip left indent, contextual spacing |
@@ -798,7 +801,7 @@ them:
 Every style is based on `Normal` or its type's default, and none has a `w:link`. Its numbering part
 holds two `multilevel` abstract numberings, each level *n* (0–8) with a left indent of 720 × (*n* +
 1) and a hanging indent of 360: `Compyla Bullet`, its levels cycling • (U+2022), ◦ (U+25E6) and ▪
-(U+25AA), and `Compyla Number`, cycling decimal, lower letter and lower roman, each `%n.`. Its
+(U+25AA), and `Compyla Number`, cycling decimal, lower letter and lower roman, level *n*'s text `%`*n*+1 and a period (`%1.` at level 0). Its
 settings: a default tab stop of 720, compatibility mode 15, no `w:updateFields`, no `w:rsids`.
 
 ### 6.5 Lists *(C66)*
@@ -847,18 +850,22 @@ Each width rounds down, and the last column takes the remainder.
 
 ### 6.7 Images *(C66)*
 
-An image is an inline picture (`wp:inline`). Pictures are numbered in document order: `wp:docPr`
-and `pic:cNvPr` IDs from 1, named `Picture n`, with `descr` set to the alt text (empty when it is).
-A `media.link` is a click link on `wp:docPr`, external or to a bookmark as for runs (§6.2). A JPEG's
-EXIF orientation is applied as in pptx (§8.8).
+An image is an inline picture (`wp:inline`). Pictures are numbered in document order, after the
+highest `wp:docPr` ID in the kept parts (a logo in a header): `wp:docPr` and `pic:cNvPr` take the
+same ID, named `Picture n`, with `descr` set to the alt text. A picture with empty alt text is marked
+decorative (the `adec:decorative` extension on `wp:docPr`, with `val` 1), as `alt=""` means in HTML,
+so it isn't reported as missing alternative text. A picture with a `media.link` sits in a
+`w:hyperlink`, external or with a `w:anchor`, as text runs do (§6.2). A JPEG's EXIF orientation is
+applied as in pptx (§8.8).
 
 **Size** (compose). The *available width* is the text column of the output's section (§6.8): the
-page width less the left and right margins and the gutter; with equal-width columns, one column's
+page width less the left and right margins, and the gutter unless the settings' `w:gutterAtTop`
+puts it at the top; with equal-width columns, one column's
 width; with unequal ones, the first column's. Inside a list item or a quote, it is less the
 context's left indent (and a quote's right indent). Inside a table cell, it is the column's width
 less the cell's margins. An image is sized as §5 says, or by `::: image width=N%` to N% of the
 available width, which may scale it up. Then, if it is taller than the text area (the page height
-less the top and bottom margins, as magnitudes), it is scaled down to that height. The aspect ratio
+less the top and bottom margins, as magnitudes, and a gutter at the top), it is scaled down to that height. The aspect ratio
 is kept, and sizes are in EMU at 9,525 EMU per pixel at 96 DPI, rounded down.
 
 ### 6.8 Sections and page geometry *(C66)*
@@ -868,13 +875,20 @@ references, columns, title page, page numbering, …). Section breaks inside the
 with the body, and headers and footers only they referenced go with them (§10.4).
 
 `page_size` (§7) sets `w:pgSz`'s width and height (A4 11,906 × 16,838, Letter 12,240 × 15,840),
-swapped where the template's page is landscape (`w:orient="landscape"`, or wider than tall).
-`margins` sets `w:pgMar`'s top, right, bottom and left (1,440 for `normal`, 720 for `narrow`), and
-keeps its header, footer and gutter. Size and margins fall back separately: frontmatter, then the
-template's element, then A4 and 1,440. The template's `w:pgSz` counts only with a width and a height
-greater than 0, and its `w:pgMar` only with all four sides at least 0; otherwise it counts as
-absent. A template with no final `w:sectPr` gets one with the defaults and 708-twip header and
-footer distances.
+swapped where the template's page is landscape (`w:orient="landscape"`, or wider than tall), and
+removes `w:code`, the paper code, which would name other paper. `margins` sets `w:pgMar`'s top,
+right, bottom and left (1,440 for `normal`, 720 for `narrow`).
+
+Size and margins fall back separately: frontmatter, then the template's element, then A4 and 1,440
+on each side. The template's `w:pgSz` counts only with a width and a height greater than 0. Its
+`w:pgMar` counts only with all four sides present, left and right at least 0 (top and bottom may be
+negative: Word then doesn't move text for a header or footer), and room left for text: left plus
+right less than the page width, and the magnitudes of top and bottom together less than the page
+height, of the size in effect. An element that doesn't count is as absent. Where size or margins
+fall back, the output writes the fallback over the template's element, so the output and
+`inspect_template` (§10.5) agree. A `w:pgMar` the output writes keeps the header, footer and gutter
+values the template's has, else 708, 708 and 0. A template with no final `w:sectPr` gets one with
+the fallbacks.
 
 ### 6.9 Language and fonts *(C66)*
 
@@ -887,8 +901,10 @@ footer distances.
 
 ## 7. Profile: pdf
 
-Same authoring surface, mapping and validation as docx (§6), rendered by the native PDF renderer via
-Typst (architecture.md D13), not converted from docx. Fragment links become internal links, and
+Same authoring surface and validation as docx (§6), and the same mapping at the level of blocks and
+runs: §6's table, the misplaced cases in §6.1 and the page geometry in §6.8. §6's OOXML specifics
+(styles, numbering, bookmarks, fields, the house template) are docx's own. *(C66)* Rendered by the
+native PDF renderer via Typst (architecture.md D13), not converted from docx. Fragment links become internal links, and
 headings become PDF outline entries (bookmarks).
 
 ```yaml
@@ -1713,9 +1729,9 @@ masters, layouts, headers and footers, and replaces its content. In addition:
 
 Returns the template report (`spec/template-report.schema.json`):
 - kind, theme fonts and colors, and referenced fonts (with whether each is embedded)
-- for docx: styles and the final section's page setup, read as §6.8 reads it; where the template
-  gives no size or no margins, those the output uses, A4 (595.3 × 841.9 pt) and 72 pt margins,
-  not Word's Letter *(C67)*
+- for docx: styles and the final section's page setup, read as §6.8 reads it; where the template's
+  size or margins don't count, those the output uses, A4 (595.3 × 841.9 pt) and 72 pt margins, not
+  Word's Letter *(C67)*
 - for pptx: slide size, and layouts in master order with their OOXML type and placeholders
 - template-level issues: diagnostics without a line (`no_theme`, `no_styles_xml`, `template_invalid`)
 

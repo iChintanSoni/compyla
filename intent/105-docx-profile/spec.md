@@ -276,3 +276,35 @@ is fixed.
   whose minor font lacks them shows a substitute; pdf reports it as `glyph_missing`. Word's own
   defaults use the Symbol and Wingdings fonts instead, which aren't present outside Windows and
   macOS. Accepted; #16's manual Word check confirms the rendering.
+
+## Amended by the review of #152
+
+The independent review found gaps the requirements above left; markdown-spec.md carries the fixed
+text, and these amend the requirements:
+
+- **R3.** The house theme is the house pptx template's own palette (accent 1 `2F5BEA`), not Office's,
+  so heading colours are theme references: accent 1 shaded `BF` (`2344AF`) for 1–5 and `80`
+  (`172D75`) for 6. A number level's text is `%`*n*+1 and a period (`%1.` at level 0).
+- **R13.** Picture IDs follow the highest `wp:docPr` ID in the kept parts (a header logo), so they
+  can't collide. A picture with empty alt text is marked decorative (`adec:decorative`), as
+  `alt=""` means in HTML. A linked picture sits in a `w:hyperlink`, as text runs do (`a:hlinkClick`
+  has no anchor).
+- **R14.** The gutter is subtracted from the width unless `w:gutterAtTop` puts it at the top, where
+  it reduces the height.
+- **R16, R18.** A heading inside a container the profile omits (`notes`) isn't in the output: no
+  bookmark, no ordinal, no TOC entry, and a fragment matching only its slug is unresolved (lint now
+  reports it). TOC entries carry no character style, as in Word's own TOC.
+- **R19.** `page_size` removes `w:code`. Top and bottom margins may be negative (Word's
+  `ST_SignedTwipsMeasure`); margins count only when they leave room for text (left + right below
+  the width, |top| + |bottom| below the height). Where size or margins fall back, the output writes
+  the fallback over the template's element, so the output and inspect agree; a written `w:pgMar`
+  keeps the template's header, footer and gutter, else 708, 708 and 0.
+- **R20.** Only the comment form of a marker can be inside a list item or a quote (§1.3 opens fences
+  at column 1 only), so the fixtures use it.
+- **R24.** Follows R19; `template-report.schema.json` lets top and bottom be negative.
+- **R26 (new).** pdf shares §6's mapping at the level of blocks and runs, the misplaced cases and
+  the page geometry; §6's OOXML specifics are docx's own, and pdf's rules are #106's.
+- **Fixtures.** lint/147 and 148 also put a marker at the top level and inside an unknown directive's
+  quote; lint/150 pins the omitted-container anchor; inspect/115 has an incomplete `w:pgMar` (top
+  and bottom only); inspect/116 a negative top margin; inspect/117 margins wider than the page.
+- **Not here.** Word's 63-column table limit needs a rule and a check in Word; it is filed as #153, for #16.
