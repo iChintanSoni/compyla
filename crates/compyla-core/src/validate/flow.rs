@@ -1,11 +1,12 @@
 //! The docx and pdf profiles (markdown-spec.md §6, §7): flow documents.
 
-use super::{Format, Input, Slugger, at, fragment_links, options, title};
+use super::{DirectiveKind, Format, Input, Slugger, at, fragment_links, options, title};
 use crate::diagnostic::{Diagnostic, Sink};
 use crate::ir::{Block, Directive};
 
 pub fn validate(input: &Input<'_>, format: Format, out: &mut Sink) {
     headings(&input.document.body, 0, out);
+    markers_in_containers(&input.document.body, false, out);
     super::image_directives(&input.document.body, &image_options, out);
     page_geometry(input, out);
     anchors(input, format, out);
@@ -40,6 +41,46 @@ fn headings(blocks: &[Block], parent: u8, out: &mut Sink) {
                     headings(&item.children, 0, out);
                 }
             }
+            _ => {}
+        }
+    }
+}
+
+/// §1.5, §6.1 (C66): `toc` and `pagebreak` inside a list item or a quote, at any depth, are
+/// `directive_misplaced`: neither a field nor a page break can sit there in the flow. The walk enters
+/// sections and the bodies of annotations and unknown directives, which render in place, but not
+/// containers, which docx and pdf omit with their children.
+fn markers_in_containers(blocks: &[Block], inside: bool, out: &mut Sink) {
+    for block in blocks {
+        match block {
+            Block::Section(section) => markers_in_containers(&section.children, inside, out),
+            Block::Quote(quote) => markers_in_containers(&quote.children, true, out),
+            Block::List(list) => {
+                for item in &list.items {
+                    markers_in_containers(&item.children, true, out);
+                }
+            }
+            Block::Directive(d) => match super::directive(&d.name) {
+                Some((DirectiveKind::Container, _)) => {}
+                Some((DirectiveKind::Marker, _))
+                    if inside && ["toc", "pagebreak"].contains(&d.name.as_str()) =>
+                {
+                    let what = if d.name == "toc" {
+                        "A table of contents"
+                    } else {
+                        "A page break"
+                    };
+                    out.push(at(
+                        Diagnostic::new(
+                            "directive_misplaced",
+                            format!("{what} can't be placed inside a list item or a quote; it is ignored."),
+                        )
+                        .hint("Move the marker out of the list or quote, to the top level or a section."),
+                        d.position.map(|p| p.line),
+                    ));
+                }
+                _ => markers_in_containers(&d.children, inside, out),
+            },
             _ => {}
         }
     }
