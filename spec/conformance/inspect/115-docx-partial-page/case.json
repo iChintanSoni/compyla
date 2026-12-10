@@ -1,0 +1,10 @@
+{
+  "description": "Page size and margins fall back separately, each element counting only when complete: a Letter page is reported as given, and margins missing two sides as the defaults.",
+  "spec": [
+    "§6.8",
+    "§10.5",
+    "C67"
+  ],
+  "oracle": "none",
+  "template": "template.docx"
+}

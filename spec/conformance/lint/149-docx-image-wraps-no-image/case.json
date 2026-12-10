@@ -1,0 +1,9 @@
+{
+  "description": "An image directive wrapping no image is misplaced, so its invalid width isn't reported.",
+  "spec": [
+    "§1.5",
+    "§6.1"
+  ],
+  "oracle": "corrected",
+  "format": "docx"
+}

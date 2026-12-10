@@ -1,0 +1,24 @@
+{
+  "diagnostics": [
+    {
+      "code": "directive_misplaced",
+      "severity": "warning",
+      "line": 13
+    },
+    {
+      "code": "directive_misplaced",
+      "severity": "warning",
+      "line": 17
+    },
+    {
+      "code": "directive_misplaced",
+      "severity": "warning",
+      "line": 21
+    },
+    {
+      "code": "directive_misplaced",
+      "severity": "warning",
+      "line": 25
+    }
+  ]
+}
