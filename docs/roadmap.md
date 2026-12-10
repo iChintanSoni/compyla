@@ -7,8 +7,10 @@ and nothing downstream starts until the phase it depends on meets its exit.
 This file is the phase overview: goals, exit criteria, and what each phase delivered. **Open work is
 tracked on GitHub:** every item is an issue, each phase is a
 [milestone](https://github.com/iChintanSoni/compyla/milestones), and the
-[project board](https://github.com/users/iChintanSoni/projects/9) shows status, size and dates. Below,
-open items are listed by their issue; their state lives there, not here.
+[project board](https://github.com/users/iChintanSoni/projects/9) shows status and size. A phase's
+milestone is the complete list of its open work; below, each phase names its headline items by
+issue, and their state lives there, not here. A done phase is a record of the phase when it closed,
+so its counts aren't kept current.
 
 ```
 Phase 0  TypeScript prototype            done; now the reference/oracle
@@ -118,8 +120,9 @@ part of linting.
 - [x] First hosts: the `compyla` CLI (`parse`, `lint`; exit codes per §10.8) and the core-only WASM
       build (`hosts/wasm`, 1.0 MB)
 
-Exit criterion: the parse, lint and compose suites pass in Rust; the prototype is no longer needed as
-the oracle for them.
+Exit criterion (met): the parse, lint and compose suites pass in Rust; the prototype is no longer
+needed as the oracle for them. It still runs over the suites (`make oracle`, CI) as a cross-check
+until [#118](https://github.com/iChintanSoni/compyla/issues/118) retires it in Phase D.
 
 ## Phase C — Template-first renderers (current)
 
