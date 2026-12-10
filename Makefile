@@ -2,7 +2,13 @@
 # before its pull request. CI calls these targets rather than repeating their commands, so the two
 # can't drift apart (#114); deny runs through its action, and the MSRV and wasm jobs are CI's own.
 
-.PHONY: build lint fuzz deny test spec oracle verify
+.PHONY: setup build lint fuzz deny test spec oracle verify
+
+# One-time, per clone: the commit message template and the `commit-msg` hook that runs the same
+# check as CI's "Commit messages" job (#129). Local to this clone's git config.
+setup:
+	git config commit.template .gitmessage
+	git config core.hooksPath .githooks
 
 build:
 	cargo build --workspace

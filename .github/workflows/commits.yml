@@ -1,0 +1,32 @@
+name: Commits
+
+on:
+  pull_request:
+    branches: [main]
+
+# Read-only (#102).
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  # Always runs on a pull request, with no path filter, so that making it a required check can't
+  # leave a pull request waiting on a check that never starts. The job name is the check's name.
+  messages:
+    name: Commit messages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The pull request's commits are read from history, base to head.
+          fetch-depth: 0
+
+      - name: Check each commit message
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: .github/scripts/check-commit-message.sh --range "$BASE..$HEAD"
