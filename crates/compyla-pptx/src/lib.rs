@@ -80,7 +80,7 @@ pub fn render(
     }
     // The presentation part keeps nothing active or external either (§10.4), nor its slides.
     let replaced = Replaced::new(template, &deck.slides);
-    let main = sanitize::part(template, &template.main, &|r| replaced.drops(r))?;
+    let main = sanitize::part(template, &template.main, &|r| replaced.drops(r), &|_| false)?;
     let main_rels = main.relationships.clone();
     let notes_master = main_rels
         .iter()
@@ -1254,7 +1254,8 @@ fn assemble(
             Some(targets) => targets.clone(),
             None if new_names.contains(&lower) => Vec::new(),
             None => {
-                let mut clean = sanitize::part(template, &part, &|r| replaced.drops(r))?;
+                let mut clean =
+                    sanitize::part(template, &part, &|r| replaced.drops(r), &|_| false)?;
                 let targets = clean
                     .relationships
                     .iter()
