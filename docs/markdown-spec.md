@@ -676,8 +676,9 @@ Besides the codes above, parsing reports:
   `::: image` says otherwise.
 - **Document properties:** title, author and language come from `meta`, and are not written when `meta`
   lacks them. Everything else (application, dates) is a fixed value (§13). They are never copied from the
-  template (§10.4) or from the rendering library's defaults. *(C44)* A pdf always states a language,
-  as tagged PDF needs one: `meta.lang`, else the template's, else `en`, as §2 says (§7.4). *(C68)*
+  template (§10.4) or from the rendering library's defaults, except a pdf's language. *(C44)* A pdf
+  always states a language, as tagged PDF needs one: `meta.lang`, else the template's, else `en`, as
+  §2 says (§7.4). *(C68)*
 - Sections inside list items and quotes are rendered as emphasized paragraphs, not headings. They
   don't appear in a table of contents or outline, and are not link targets.
 
@@ -935,7 +936,7 @@ setup, then A4 / normal, the size and the margins each on its own, as §6.8 read
   major and minor fonts (Latin, East Asian, complex script). A colour slot the theme leaves out or
   that can't be read takes Office's default, and a font whose Latin typeface is blank Office's
   (Calibri Light, Calibri). Of a docx or pptx template, a pdf reads only the theme, a docx
-  template's page setup (§7.3) and the template's language (§7.4).
+  template's page setup (§7.3) and embedded fonts (§3), and the template's language (§7.4).
 - **The house theme** applies without a template, or with one without a theme (`no_theme`). It is
   the house pptx template's, which the house `.dotx` shares: Calibri Light and Calibri; dark 1 and
   dark 2 `1F2A44`, light 1 `FFFFFF`, light 2 `E8ECF3`, accents 1–6 `2F5BEA`, `00A88F`, `F2A900`,
@@ -1041,13 +1042,14 @@ setup, then A4 / normal, the size and the margins each on its own, as §6.8 read
   viewer synthesizes bold or italic in a pdf, so it produces `font_unresolved` once per family and
   style.
 - **Embedding permission.** A face whose OS/2 `fsType` forbids embedding it in a pdf (the low four
-  bits equal to 2, restricted-licence embedding, or bit 8 set, no subsetting) counts as *not found*
-  for a pdf, so the chain goes on (§3).
+  bits equal to 2, restricted-licence embedding; bit 8 set, no subsetting; or bit 9 set, bitmaps
+  only, as a pdf embeds outlines) counts as *not found* for a pdf, so the chain goes on (§3).
 - **Missing glyphs.** A character a pdf draws that no face of its chain maps produces
-  `glyph_missing`, once per distinct character, at the first block that draws it, and is drawn as
-  its class face's `.notdef`. Characters that advance nothing (§3) are exempt, and line breaks and
-  tabs are layout. What is checked: run text, code, cell text, and heading text, which TOC entries
-  repeat; not alt text, link destinations or metadata. List markers can't be missing: Carlito, which
+  `glyph_missing`, once per distinct character, at the first block that draws it with no face
+  mapping it, and is drawn as its class face's `.notdef`. Characters that advance nothing (§3) are
+  exempt, and line breaks (`"\n"`, U+2028, U+2029) and tabs are layout. What is checked: run text,
+  code, cell text, heading text, and TOC entries, which repeat headings' text in body text (§7.3),
+  at the `toc` marker's block; not alt text, link destinations or metadata. List markers can't be missing: Carlito, which
   ends every chain, maps them all. An unresolved image's fallback text (§5) isn't checked, since its
   image is already reported. `glyph_missing` is validate-stage, so `lint --strict` and `convert
   --strict` agree (C40); rendering doesn't report it again. *(C69)*
@@ -1062,7 +1064,7 @@ setup, then A4 / normal, the size and the margins each on its own, as §6.8 read
 |------|----------|------|
 | `invalid_page_size` | warning | `page_size` isn't `A4` or `Letter`; the template's or A4 is used. At the key's line |
 | `invalid_margins` | warning | `margins` isn't `normal` or `narrow`; the template's or normal is used. At the key's line |
-| `glyph_missing` | warning | Validate stage: a character the pdf draws that no face of its chain maps (§7.5), such as CJK or emoji where no font has them; once per distinct character, at the first block drawing it *(C69)* |
+| `glyph_missing` | warning | Validate stage: a character the pdf draws that no face of its chain maps (§7.5), such as CJK or emoji where no font has them; once per distinct character, at the first block drawing it with no face mapping it *(C69)* |
 | `font_unresolved` | warning | §3, and in pdf a style the output draws that doesn't resolve while its family's regular does (§7.5) |
 
 Plus every code in §6.3.
@@ -1793,7 +1795,7 @@ The core performs no I/O (architecture.md D11). Hosts supply resolvers:
 | Format | Accepted templates |
 |--------|--------------------|
 | docx | `.docx`, `.dotx` |
-| pdf | `.docx`, `.dotx` (page setup, theme tokens and language) or `.pptx`, `.potx` (theme tokens and language); nothing else of either, so no styles, headers or footers (§7) |
+| pdf | `.docx`, `.dotx` (page setup, theme tokens, embedded fonts and language) or `.pptx`, `.potx` (theme tokens and language); nothing else of either, so no styles, headers or footers (§7) |
 | pptx | `.pptx`, `.potx` |
 | xlsx | `.docx`, `.dotx`, `.pptx`, `.potx` (theme tokens, §9.2). `.xlsx`/`.xltx` produce `xlsx_template_unsupported` (warning) and are not used |
 

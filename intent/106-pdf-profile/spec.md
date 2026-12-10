@@ -269,3 +269,16 @@ table, and 5–9 as recommended. They stay listed for the record.
 9. **Tagged without a conformance claim (R20).** Typst's PDF/UA-1 mode refuses documents without a
    title and images without alt text, so claiming it would block plain markdown (D2). Recommended:
    tagged, no claim, PDF/UA in §15.
+
+## Amended by the review
+
+The pull request's review (#154) found these, each now in §7 and the code:
+- A code run's East Asian and complex faces are the body's: an empty slot means the body's Latin
+  font, not the code face (R11, R24).
+- TOC entries are body text, so their glyphs are checked in the body font, at the `toc` marker's
+  block (R16, R25).
+- A pdf reads a docx template's embedded fonts too (§3's chain), so §7.1 and §10.4 say so (R1).
+- U+2028 and U+2029 are line breaks, exempt like `"\n"`; `fsType` bit 9 (bitmaps only) forbids
+  embedding a pdf's outlines (R21, R25).
+- `glyph_missing` is at the first block drawing the character with no face mapping it (R25); §5
+  says a pdf's language is the exception to "never copied from the template" (R17).
