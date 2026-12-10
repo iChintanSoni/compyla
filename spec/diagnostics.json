@@ -226,8 +226,8 @@
       "position": "none",
       "since": "0.1",
       "status": "active",
-      "spec": "§3, §11.2",
-      "summary": "A font family the template names can't be resolved through the font resolver, the template's embedded fonts or a bundled stand-in; it is measured with Carlito, and the viewer substitutes a font. Not reported for a family a pptx template embeds."
+      "spec": "§3, §7.5, §11.2",
+      "summary": "A font family the template names can't be resolved through the font resolver, the template's embedded fonts or a bundled stand-in; it is measured with Carlito, and the viewer substitutes a font (a pdf draws it with Carlito). Not reported for a family a pptx template embeds. In a pdf, also a style the output draws that doesn't resolve while its family's regular does."
     },
     {
       "code": "formula_error",
@@ -687,16 +687,16 @@
     {
       "code": "glyph_missing",
       "severity": "warning",
-      "stage": "render",
+      "stage": "validate",
       "profiles": [
         "pdf"
       ],
       "strictPromotable": true,
-      "position": "none",
+      "position": "node",
       "since": "0.2",
       "status": "active",
-      "spec": "§7",
-      "summary": "Text contains characters no available font can display."
+      "spec": "§7.5",
+      "summary": "A character the pdf draws that no face of its chain maps, reported once per distinct character at the first block drawing it."
     },
     {
       "code": "render_failed",
