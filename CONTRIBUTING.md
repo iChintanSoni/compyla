@@ -73,24 +73,31 @@ still open.
 - **Short-lived:** a branch lives until its pull request merges, and GitHub deletes it then (the
   repository's "Automatically delete head branches" setting). When a pull request closes without
   merging, delete its branch by hand.
-- **Dependabot** names its own branches `dependabot/<ecosystem>/<dependency>-<version>`, such as
-  `dependabot/cargo/sha2-0.11.1`, and deletes them itself when their pull request closes.
+- **Dependabot** names its own branches under `dependabot/<ecosystem>/`, such as
+  `dependabot/cargo/sha2-0.11.1`, or `dependabot/cargo/rust-ba21f8f0ce` for a grouped update, and
+  deletes them itself when their pull request closes.
 - **Throwaway branches,** such as one that fails on purpose to prove a CI check, take the number of
   the issue they serve and a slug of their own (`98-failing-check`), open as a draft pull request,
   never merge, and are deleted once they've shown what they were for.
 - **Keep up with `main` by rebasing,** never by merging `main` in: the ruleset requires the branch
-  to be up to date and history to be linear. Then force-push only your own branch, with a lease
-  that fails if the remote branch holds commits you haven't seen (fetch `main` alone, so the lease
-  isn't refreshed by the fetch):
+  to be up to date and history to be linear. Then force-push only your own branch:
   ```bash
   git fetch origin main && git rebase origin/main && git push --force-with-lease --force-if-includes
   ```
+  `--force-if-includes` refuses the push when the remote branch holds commits you haven't
+  integrated, even after a fetch. If the push is refused, `git fetch origin <branch>`, rebase onto
+  it, then onto `origin/main` again. Push a new branch the first time with
+  `git push -u origin <branch>`.
 - **Review fixes are new commits** with the subject "Fix the review of …", not amended into or
   squashed with earlier ones, so a reviewer sees what changed and `main` keeps the record.
 - **Partly enforced:** the "Branch names" ruleset rejects creating a branch whose name doesn't
   start with a digit, other than `main` and `dependabot/**`, with no bypass. The full
   `<issue>-<slug>` pattern would need GitHub's "Restrict branch names" rule, which only
   organizations on an Enterprise plan have, so the rest of the name is checked by the review.
+  Branches that GitHub or a tool names for you are rejected too: the Revert button's
+  `revert-<n>-…`, the web editor's `<user>-patch-1`, and a Claude Code cloud session's
+  `claude/…`. Create those branches locally under an `<issue>-<slug>` name, or tell the session
+  which branch to push to.
 
 **Merging.** Pull requests merge by rebase only. Each commit of the branch lands on `main` as its
 own commit, in order, so each one has to read well on its own (the commit rule under
@@ -119,10 +126,10 @@ The rulesets are enforced in the repository's settings: "Protect main" and "Bran
 of each is kept in [`.github/rulesets/`](.github/rulesets) (`protect-main.json`,
 `branch-names.json`), in the shape the rulesets REST API accepts, so a change to one shows up in
 history. The copies are kept in step by hand: after changing a ruleset, export it again in the same
-pull request that needs the change.
+pull request that needs the change. Set `name` and `file` for the ruleset you changed, either
+`name="Protect main" file=protect-main.json` or `name="Branch names" file=branch-names.json`, then:
 
 ```bash
-name="Protect main" file=protect-main.json   # or name="Branch names" file=branch-names.json
 id=$(gh api 'repos/{owner}/{repo}/rulesets' --jq ".[] | select(.name == \"$name\").id")
 gh api "repos/{owner}/{repo}/rulesets/$id" \
   --jq '{name,target,enforcement,conditions,bypass_actors,rules}' | jq -S . > ".github/rulesets/$file"
