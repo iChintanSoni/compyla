@@ -239,9 +239,9 @@ name; pptx embedding is an open question.
 template embeds, with the template's embedding settings (markdown-spec.md §6.9).
 
 *Amended 2026-12-10 (markdown-spec.md C68):* a pdf embeds every face it draws as a subset, except a
-face whose OS/2 `fsType` forbids it (restricted-licence embedding, or no subsetting), which counts
-as not found for a pdf. Its code face's stand-in is DejaVu Sans Mono, the monospace font Typst
-bundles (`typst-assets`): Consolas can't be redistributed and Carlito isn't monospaced. It is
+face whose OS/2 `fsType` forbids it (restricted-licence embedding, no subsetting, or bitmaps only),
+which counts as not found for a pdf. Its code face's stand-in is DejaVu Sans Mono, the monospace
+font Typst bundles (`typst-assets`): Consolas can't be redistributed and Carlito isn't monospaced. It is
 measured by its fixed advance (1,233/2,048 em), and lint knows its character map from a table
 generated from those files, so `glyph_missing` is found at validate in every build without carrying
 its 1.2 MB of files (markdown-spec.md §7.5).
