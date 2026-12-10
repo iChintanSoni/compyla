@@ -131,6 +131,18 @@ impl Face {
         face
     }
 
+    /// Whether a pdf may embed the face as a subset (§7.5, C68): not where its OS/2 `fsType`'s low
+    /// four bits are 2 (restricted-licence embedding) or its bit 8 is set (no subsetting). A face
+    /// without an OS/2 table long enough to hold `fsType` may be embedded.
+    pub fn embeddable(&self) -> bool {
+        let fs_type = ttf_parser::RawFace::parse(&self.data, self.index)
+            .ok()
+            .and_then(|raw| raw.table(Tag::from_bytes(b"OS/2")))
+            .and_then(|os2| os2.get(8..10))
+            .map_or(0, |b| u16::from_be_bytes([b[0], b[1]]));
+        fs_type & 0x000F != 2 && fs_type & 0x0100 == 0
+    }
+
     /// Whether the face maps `c` to a glyph other than `.notdef` (§3).
     pub fn maps(&self, c: char) -> bool {
         ttf_parser::Face::parse(&self.data, self.index)
@@ -298,6 +310,53 @@ pub fn carlito(style: Style) -> &'static Face {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Carlito's regular bytes with its OS/2 `fsType` set to `fs_type`.
+    fn carlito_with_fs_type(fs_type: u16) -> Face {
+        let mut bytes = CARLITO[0].to_vec();
+        let tables = usize::from(u16::from_be_bytes([bytes[4], bytes[5]]));
+        let record = (0..tables)
+            .map(|i| 12 + 16 * i)
+            .find(|&at| &bytes[at..at + 4] == b"OS/2")
+            .unwrap();
+        let offset = u32::from_be_bytes(bytes[record + 8..record + 12].try_into().unwrap());
+        let at = offset as usize + 8;
+        bytes[at..at + 2].copy_from_slice(&fs_type.to_be_bytes());
+        Face::load(bytes, "Calibri", Style::Regular).unwrap()
+    }
+
+    #[test]
+    fn carlito_maps_printable_ascii_in_every_style() {
+        // A pdf never checks ASCII for missing glyphs: Carlito ends every chain (§7.5).
+        for style in [
+            Style::Regular,
+            Style::Bold,
+            Style::Italic,
+            Style::BoldItalic,
+        ] {
+            assert!((' '..='~').all(|c| carlito(style).maps(c)), "{style:?}");
+        }
+    }
+
+    #[test]
+    fn embedding_permissions() {
+        // §7.5: restricted-licence embedding (2), or no subsetting (bit 8), may not be embedded.
+        for (fs_type, embeddable) in [
+            (0x0000, true),
+            (0x0004, true),
+            (0x0008, true),
+            (0x0002, false),
+            (0x0100, false),
+            (0x0108, false),
+        ] {
+            assert_eq!(
+                carlito_with_fs_type(fs_type).embeddable(),
+                embeddable,
+                "{fs_type:#06x}"
+            );
+        }
+        assert!(carlito(Style::Regular).embeddable());
+    }
 
     #[test]
     fn carlito_loads_in_every_style() {

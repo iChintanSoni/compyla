@@ -166,6 +166,7 @@ dependencies = [
  "rustybuzz",
  "sha2",
  "ttf-parser",
+ "typst-assets",
  "unicode-bidi",
  "unicode-script",
 ]
@@ -1177,6 +1178,15 @@ name = "typenum"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
+
+[[package]]
+name = "typst-assets"
+version = "0.15.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bcee505dac6702dd1c5e65aa2e94a6179d19ee09e2e5637d7313db91765dc4e0"
+dependencies = [
+ "bitflags",
+]
 
 [[package]]
 name = "unicode-bidi"
