@@ -150,6 +150,12 @@ pub enum Removed {
     /// A VML image or fill read from a location rather than the package (`src`, `o:href`): the
     /// location.
     LinkedImage { target: String },
+    /// A form field's entry or exit macro: the macro's name.
+    Macro { name: String },
+    /// A transform applied on saving (`w:saveThroughXslt`).
+    Transform,
+    /// A frame set, which loads other documents (`w:frameset`).
+    Frames,
 }
 
 /// A template part without its active and external content.
@@ -305,6 +311,13 @@ pub fn part(
             Some((extents.of(index), Removed::AttachedTemplate { target }))
         } else if node.is_w("mailMerge") {
             Some((extents.of(index), Removed::MailMerge))
+        } else if node.is_w("entryMacro") || node.is_w("exitMacro") {
+            let name = node.macro_name.clone().unwrap_or_default();
+            Some((extents.of(index), Removed::Macro { name }))
+        } else if node.is_w("saveThroughXslt") {
+            Some((extents.of(index), Removed::Transform))
+        } else if node.is_w("frameset") {
+            Some((extents.of(index), Removed::Frames))
         } else if let Some(action) = node.action.as_deref().filter(|a| !navigates(a)) {
             let action = action.to_string();
             Some((extents.of(index), Removed::Action { action }))
@@ -356,7 +369,7 @@ pub fn part(
     roots.extend(fields.roots);
     reported.extend(once_per_alternate(&nodes, branched));
     for (index, node) in nodes.iter().enumerate() {
-        if node.is_w("linkStyles") || node.is_w("updateFields") {
+        if node.is_w("linkStyles") || node.is_w("useXSLTWhenSaving") || node.is_w("updateFields") {
             roots.insert(index);
         }
         if let Some(key) = &node.dirty {
@@ -431,7 +444,7 @@ pub fn part(
     // The root element can't go: a part that is only active content isn't a usable template part.
     if roots.iter().any(|&root| nodes[root].parent.is_none()) {
         return Err(Invalid(format!(
-            "has an OLE object, ActiveX control or action as the whole of `{name}`"
+            "has active or external content as the whole of `{name}`"
         )));
     }
     let inside = mark(&nodes, &roots);
@@ -530,6 +543,12 @@ pub fn part(
         .into_iter()
         .filter(|&index| !inside[index])
         .collect();
+    // The root element can't be replaced by its content either: that is no longer one element.
+    if unwrap.iter().any(|&index| nodes[index].parent.is_none()) {
+        return Err(Invalid(format!(
+            "has active or external content as the whole of `{name}`"
+        )));
+    }
     for index in &unwrap {
         strip.remove(index);
     }
@@ -728,6 +747,8 @@ struct Node {
     dirty: Option<String>,
     /// A VML element's locations: each attribute's qualified name and what it names (C70).
     links: Vec<(String, Link)>,
+    /// A form field macro's name (`w:entryMacro`, `w:exitMacro`).
+    macro_name: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -841,6 +862,7 @@ fn nodes(text: &[u8]) -> Result<Vec<Node>, Error> {
                 let mut field = None;
                 let mut dirty = None;
                 let mut links = Vec::new();
+                let mut macro_name = None;
                 for attribute in start.attributes() {
                     let attribute = attribute.map_err(|e| Error::Malformed(e.to_string()))?;
                     let qualified = attribute.key.as_ref();
@@ -885,6 +907,7 @@ fn nodes(text: &[u8]) -> Result<Vec<Node>, Error> {
                             ("fldChar" | "fldSimple", "dirty") => {
                                 dirty = Some(qualified.to_string());
                             }
+                            ("entryMacro" | "exitMacro", "val") => macro_name = Some(value()?),
                             _ => {}
                         }
                     } else if vml && attribute_namespace == VML_OFFICE && local == "href" {
@@ -920,6 +943,7 @@ fn nodes(text: &[u8]) -> Result<Vec<Node>, Error> {
                     field,
                     dirty,
                     links,
+                    macro_name,
                 });
                 if matches!(event, Event::Start(_)) {
                     open.push(nodes.len() - 1);
@@ -1033,8 +1057,11 @@ impl Extents {
             } else {
                 parent.and_then(|p| extents.frame[p])
             };
+            // A text box is content of its own: what it holds doesn't make its shape an object.
             extents.object[index] = if node.is_w("object") || node.is_w("pict") {
                 Some(index)
+            } else if node.is_w("txbxContent") {
+                None
             } else {
                 parent.and_then(|p| extents.object[p])
             };
@@ -1073,41 +1100,43 @@ impl Extents {
 
 /// `found` (element, report), without the reports of all but one branch of each
 /// `mc:AlternateContent`: its branches show the same content, so the branch with the most reports
-/// stands for it (the first, on a tie) (C70).
+/// (nested ones included) stands for it, the first on a tie, at every level of nesting (C70). Three
+/// linear passes: count each branch's reports bottom up, choose each alternate's branch, then keep
+/// a report only if every branch it is in was chosen.
 fn once_per_alternate(nodes: &[Node], found: Vec<(usize, Removed)>) -> Vec<(usize, Removed)> {
-    // The nearest branch each element is in.
-    let mut branch: Vec<Option<usize>> = vec![None; nodes.len()];
-    for (index, node) in nodes.iter().enumerate() {
-        branch[index] = if node.is(MC, "Choice") || node.is(MC, "Fallback") {
-            Some(index)
-        } else {
-            node.parent.and_then(|p| branch[p])
-        };
-    }
-    let mut counts: HashMap<usize, usize> = HashMap::new();
+    let is_branch = |node: &Node| node.is(MC, "Choice") || node.is(MC, "Fallback");
+    let mut count = vec![0usize; nodes.len()];
     for (index, _) in &found {
-        if let Some(b) = branch[*index] {
-            *counts.entry(b).or_default() += 1;
+        count[*index] += 1;
+    }
+    // Children come after their parents, so a reverse walk sums every subtree.
+    for index in (0..nodes.len()).rev() {
+        if let Some(parent) = nodes[index].parent {
+            count[parent] += count[index];
         }
     }
-    // For each alternate, its branch with the most reports, the first on a tie (branches come in
-    // document order).
-    let mut chosen: HashMap<usize, (usize, usize)> = HashMap::new();
-    let mut branches: Vec<usize> = counts.keys().copied().collect();
-    branches.sort_unstable();
-    for b in branches {
-        let alternate = nodes[b].parent.unwrap_or(b);
-        let count = counts[&b];
-        let best = chosen.entry(alternate).or_insert((b, count));
-        if count > best.1 {
-            *best = (b, count);
+    // Each alternate's chosen branch: the first with the most (branches come in document order).
+    let mut chosen: HashMap<usize, usize> = HashMap::new();
+    for (index, node) in nodes.iter().enumerate() {
+        if let Some(alternate) = node.parent.filter(|_| is_branch(node)) {
+            let best = chosen.entry(alternate).or_insert(index);
+            if count[index] > count[*best] {
+                *best = index;
+            }
         }
+    }
+    let mut kept = vec![true; nodes.len()];
+    for (index, node) in nodes.iter().enumerate() {
+        let parent = node.parent.is_none_or(|p| kept[p]);
+        kept[index] = parent
+            && node
+                .parent
+                .filter(|_| is_branch(node))
+                .is_none_or(|alternate| chosen[&alternate] == index);
     }
     found
         .into_iter()
-        .filter(|(index, _)| {
-            branch[*index].is_none_or(|b| chosen[&nodes[b].parent.unwrap_or(b)].0 == b)
-        })
+        .filter(|(index, _)| kept[*index])
         .collect()
 }
 
@@ -1128,10 +1157,44 @@ struct Open {
     begin: usize,
     separate: Option<usize>,
     instruction: String,
+    /// The instruction has a character other than whitespace: kept as text arrives, so a long
+    /// instruction isn't scanned again for each field nested in it (§12.1).
+    worded: bool,
     /// A nested field began before the instruction had a word: the type is computed.
     computed: bool,
+    /// A field is nested in the instruction.
+    nests: bool,
     /// A field nested in the instruction was refused.
     holds_refused: bool,
+    /// Word may read the field otherwise than it is read here: a field character or instruction
+    /// text where Word may not see it, or plain text in the instruction.
+    unseen: bool,
+}
+
+impl Open {
+    fn new(begin: usize, unseen: bool) -> Open {
+        Open {
+            begin,
+            separate: None,
+            instruction: String::new(),
+            worded: false,
+            computed: false,
+            nests: false,
+            holds_refused: false,
+            unseen,
+        }
+    }
+
+    fn in_instruction(&self) -> bool {
+        self.separate.is_none()
+    }
+
+    /// A field nested in the instruction: its type is computed if the instruction has no word yet.
+    fn nest(&mut self, refused: bool) {
+        self.computed |= !self.worded && !self.nests;
+        self.nests = true;
+        self.holds_refused |= refused;
+    }
 }
 
 /// Matches each story's complex fields (the part, and each `w:txbxContent`, on its own) and
@@ -1143,71 +1206,86 @@ fn fields(nodes: &[Node]) -> Result<Fields, String> {
     const UNBALANCED: &str = "has field characters that don't balance";
     // The story each element is in: its nearest `w:txbxContent`, else the part (usize::MAX).
     let mut story = vec![usize::MAX; nodes.len()];
+    // Whether Word surely reads an element: it and everything up to its story are WordprocessingML
+    // and no revision (an alternate's branch, another namespace or a change may not be read).
+    let mut seen = vec![false; nodes.len()];
     let mut stacks: HashMap<usize, Vec<Open>> = HashMap::new();
     let mut found = Fields::default();
     // Each outermost refused complex field: its begin, separate (or end) and end.
     let mut spans: Vec<(usize, usize, usize)> = Vec::new();
     for (index, node) in nodes.iter().enumerate() {
-        story[index] = if node.is_w("txbxContent") {
+        let text_box = node.is_w("txbxContent");
+        story[index] = if text_box {
             index
         } else {
             node.parent.map_or(usize::MAX, |p| story[p])
         };
+        let revision = ["ins", "del", "moveFrom", "moveTo"]
+            .iter()
+            .any(|name| node.is_w(name));
+        seen[index] = text_box
+            || ((node.namespace == MAIN_W || node.namespace == STRICT_W)
+                && !revision
+                && node.parent.is_none_or(|p| seen[p]));
+        let open = stacks
+            .get_mut(&story[index])
+            .and_then(|stack| stack.last_mut());
         if node.is_w("fldSimple") {
             let instruction = node.instruction.as_deref().unwrap_or_default();
-            if !allowed_field(instruction) {
+            let refused = !allowed_field(instruction);
+            if refused {
                 found.unwrap.push(index);
-                // In an open field's instruction it is part of that field; else reported.
-                let open = stacks.get_mut(&story[index]).and_then(|s| s.last_mut());
-                match open {
-                    Some(open) if open.separate.is_none() => open.holds_refused = true,
-                    _ => found
+            }
+            // In an open field's instruction it is part of that field; else it is reported.
+            match open {
+                Some(open) if open.in_instruction() => open.nest(refused),
+                _ if refused => {
+                    found
                         .refused
-                        .push((index, field_type(instruction).to_string())),
+                        .push((index, field_type(instruction).to_string()));
                 }
+                _ => {}
             }
         } else if node.is_instruction_text() {
-            let open = stacks.get_mut(&story[index]).and_then(|s| s.last_mut());
-            if let Some(open) = open.filter(|open| open.separate.is_none()) {
-                open.instruction
-                    .push_str(node.instruction.as_deref().unwrap_or_default());
+            if let Some(open) = open.filter(|open| open.in_instruction()) {
+                let text = node.instruction.as_deref().unwrap_or_default();
+                open.worded |= text.chars().any(|c| !c.is_whitespace());
+                open.instruction.push_str(text);
+                open.unseen |= !seen[index];
+            }
+        } else if node.is_w("t") || node.is_w("delText") {
+            // Plain text where an instruction is: what Word makes of it isn't read here.
+            if let Some(open) = open.filter(|open| open.in_instruction()) {
+                open.unseen = true;
             }
         } else if node.is_w("fldChar") {
             let stack = stacks.entry(story[index]).or_default();
             match node.field {
-                Some(FieldChar::Begin) => {
-                    if let Some(open) = stack.last_mut()
-                        && open.separate.is_none()
-                        && open.instruction.trim().is_empty()
-                    {
-                        open.computed = true;
-                    }
-                    stack.push(Open {
-                        begin: index,
-                        separate: None,
-                        instruction: String::new(),
-                        computed: false,
-                        holds_refused: false,
-                    });
-                }
+                Some(FieldChar::Begin) => stack.push(Open::new(index, !seen[index])),
                 Some(FieldChar::Separate) => match stack.last_mut() {
-                    Some(open) if open.separate.is_none() => open.separate = Some(index),
+                    Some(open) if open.in_instruction() => {
+                        open.separate = Some(index);
+                        open.unseen |= !seen[index];
+                    }
                     _ => return Err(UNBALANCED.into()),
                 },
                 Some(FieldChar::End) => {
                     let field = stack.pop().ok_or(UNBALANCED)?;
-                    let refused =
-                        field.computed || field.holds_refused || !allowed_field(&field.instruction);
+                    let kind = field_type(&field.instruction);
+                    let refused = field.computed
+                        || field.holds_refused
+                        || field.unseen
+                        || !seen[index]
+                        || (field.nests && kind.eq_ignore_ascii_case("HYPERLINK"))
+                        || !allowed_field(&field.instruction);
                     match stack.last_mut() {
                         // Nested in an instruction: it goes with the field it is part of.
-                        Some(outer) if outer.separate.is_none() => {
-                            outer.holds_refused |= refused;
-                        }
+                        Some(outer) if outer.in_instruction() => outer.nest(refused),
                         _ if refused => {
                             let kind = if field.computed {
                                 String::new()
                             } else {
-                                field_type(&field.instruction).to_string()
+                                kind.to_string()
                             };
                             found.refused.push((field.begin, kind));
                             spans.push((field.begin, field.separate.unwrap_or(index), index));
@@ -2728,6 +2806,138 @@ mod tests {
     }
 
     #[test]
+    fn a_field_word_may_read_otherwise_is_refused() {
+        const BEGIN: &str = r#"<w:r><w:fldChar w:fldCharType="begin"/></w:r>"#;
+        const REST: &str = r#"<w:r><w:instrText>INCLUDETEXT "x.docx"</w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>kept</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>"#;
+        // An allowed word where Word may not read it, before a refused one.
+        for hiding in [
+            r#"<w:r><mc:AlternateContent><mc:Choice Requires="w14"><w:instrText> </w:instrText></mc:Choice><mc:Fallback><w:instrText>PAGE </w:instrText></mc:Fallback></mc:AlternateContent></w:r>"#,
+            r#"<x:junk xmlns:x="urn:x"><w:r><w:instrText>PAGE </w:instrText></w:r></x:junk>"#,
+            r#"<w:del w:id="1" w:author="a"><w:r><w:delInstrText>PAGE </w:delInstrText></w:r></w:del>"#,
+            r#"<w:ins w:id="1" w:author="a"><w:r><w:instrText>PAGE </w:instrText></w:r></w:ins>"#,
+            r#"<w:moveTo w:id="1" w:author="a"><w:r><w:instrText>PAGE </w:instrText></w:r></w:moveTo>"#,
+        ] {
+            let part = sanitized(&format!("<w:p>{BEGIN}{hiding}{REST}</w:p>"));
+            assert_eq!(part.removed.len(), 1, "{hiding}");
+            let text = text(&part.xml);
+            assert!(
+                !text.contains("INCLUDETEXT") && text.contains("<w:t>kept</w:t>"),
+                "{text}"
+            );
+        }
+        // Plain text where the instruction is, and a field character Word may not read.
+        let plain = r#"<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:t>INCLUDETEXT "x" </w:t></w:r><w:r><w:instrText>PAGE</w:instrText></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>"#;
+        let hidden_end = r#"<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText>PAGE</w:instrText></w:r><w:ins w:id="1" w:author="a"><w:r><w:fldChar w:fldCharType="end"/></w:r></w:ins></w:p>"#;
+        for xml in [plain, hidden_end] {
+            assert_eq!(fields_of(&sanitized(xml).removed), ["PAGE"], "{xml}");
+        }
+        // A nested field's own result is part of the instruction, as Word reads it.
+        let nested = format!(
+            r#"<w:p>{BEGIN}<w:r><w:instrText>IF </w:instrText></w:r>{}<w:r><w:instrText> = 1 "a" "b"</w:instrText></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>"#,
+            field(" PAGE ", Some("1"))
+        );
+        assert!(sanitized(&nested).xml.is_none());
+    }
+
+    #[test]
+    fn a_hyperlink_whose_instruction_holds_a_nested_field_is_refused() {
+        let quote = field(
+            r#"QUOTE "file:///C:/calc.exe""#,
+            Some("file:///C:/calc.exe"),
+        );
+        let simple = r#"<w:fldSimple w:instr="QUOTE x"><w:r><w:t>x</w:t></w:r></w:fldSimple>"#;
+        for (before, after) in [(r#"HYPERLINK ""#, r#"""#), (r#"HYPERLINK \l "x" "#, "")] {
+            for nested in [quote.as_str(), simple] {
+                let xml = format!(
+                    r#"<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve">{before}</w:instrText></w:r>{nested}<w:r><w:instrText>{after}</w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>Link</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>"#
+                );
+                let part = sanitized(&xml);
+                assert_eq!(fields_of(&part.removed), ["HYPERLINK"], "{xml}");
+                assert!(!text(&part.xml).contains("calc"));
+            }
+        }
+    }
+
+    #[test]
+    fn a_refused_simple_field_as_the_root_is_invalid() {
+        let xml = r#"<w:fldSimple xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" w:instr="DDEAUTO x"><w:r><w:t>a</w:t></w:r><w:r><w:t>b</w:t></w:r></w:fldSimple>"#;
+        let error = part(&word(xml, &[]), HEADER).unwrap_err();
+        assert!(error.0.contains("as the whole of"), "{}", error.0);
+    }
+
+    #[test]
+    fn a_control_in_a_text_box_takes_only_itself() {
+        let part = part(
+            &word(
+                &header(
+                    r#"<w:p><w:r><w:pict><v:shape id="t"><v:textbox><w:txbxContent><w:p><w:r><w:t>Big text box</w:t></w:r><w:r><w:control r:id="rId1"/></w:r></w:p></w:txbxContent></v:textbox></v:shape></w:pict></w:r></w:p>"#,
+                ),
+                &[("rId1", "control", "activeX/activeX1.xml", false)],
+            ),
+            HEADER,
+        )
+        .unwrap();
+        assert_eq!(part.removed, [Removed::ActiveX]);
+        let text = text(&part.xml);
+        assert!(
+            text.contains("<w:r><w:t>Big text box</w:t></w:r><w:r></w:r>"),
+            "{text}"
+        );
+    }
+
+    #[test]
+    fn nested_alternates_report_one_branch_at_every_level() {
+        let refused = || field("LINK x", None);
+        let inner = format!(
+            r#"<mc:AlternateContent><mc:Choice Requires="a">{}{}</mc:Choice><mc:Fallback>{}</mc:Fallback></mc:AlternateContent>"#,
+            refused(),
+            refused(),
+            refused()
+        );
+        let xml = format!(
+            r#"<w:p><w:r><mc:AlternateContent><mc:Choice Requires="b">{inner}</mc:Choice><mc:Fallback>{}</mc:Fallback></mc:AlternateContent></w:r></w:p>"#,
+            refused()
+        );
+        // The fields are inside alternates, which Word may not read: each is refused, and the
+        // outer Choice's inner Choice stands for the rest.
+        assert_eq!(fields_of(&sanitized(&xml).removed), ["LINK", "LINK"]);
+    }
+
+    #[test]
+    fn form_field_macros_transforms_and_frame_sets_go() {
+        let form = r#"<w:p><w:r><w:fldChar w:fldCharType="begin"><w:ffData><w:name w:val="Check1"/><w:enabled/><w:entryMacro w:val="Evil"/><w:checkBox><w:default w:val="0"/></w:checkBox></w:ffData></w:fldChar></w:r><w:r><w:instrText> FORMCHECKBOX </w:instrText></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>"#;
+        let form = sanitized(form);
+        assert_eq!(
+            form.removed,
+            [Removed::Macro {
+                name: "Evil".into()
+            }]
+        );
+        assert!(text(&form.xml).contains(r#"<w:enabled/><w:checkBox>"#));
+        let settings = format!(
+            r#"<w:settings {WORD}><w:useXSLTWhenSaving/><w:saveThroughXslt r:id="rId1"/></w:settings>"#
+        );
+        let transform = part(
+            &word(&settings, &[("rId1", "transform", "transform.xsl", false)]),
+            HEADER,
+        )
+        .unwrap();
+        assert_eq!(transform.removed, [Removed::Transform]);
+        assert!(ids(&transform).is_empty());
+        assert!(text(&transform.xml).ends_with("></w:settings>"));
+        let web = format!(
+            r#"<w:webSettings {WORD}><w:frameset><w:frameset><w:frame><w:sourceFileName r:id="rId1"/></w:frame></w:frameset></w:frameset><w:optimizeForBrowser/></w:webSettings>"#
+        );
+        let frames = part(
+            &word(&web, &[("rId1", "frame", "frames/frame1.htm", false)]),
+            HEADER,
+        )
+        .unwrap();
+        assert_eq!(frames.removed, [Removed::Frames]);
+        assert!(ids(&frames).is_empty());
+    }
+
+    #[test]
     fn the_generated_docx_template_loses_each_kind_of_active_content() {
         let template = Template::read(include_bytes!(
             "../../../spec/conformance/templates/docx-active-content.dotx"
@@ -2758,6 +2968,15 @@ mod tests {
                     field("dde\u{61}uto"),
                     field(""),
                     field("IF"),
+                    // Its first word, in an alternate's branch, is one Word may not read.
+                    field("PAGE"),
+                    field("HYPERLINK"),
+                    Removed::Macro {
+                        name: "AutoEvil".into(),
+                    },
+                    Removed::Macro {
+                        name: "Project.Module.Run".into(),
+                    },
                 ],
                 vec![],
             ),
@@ -2801,17 +3020,11 @@ mod tests {
                         target: "https://evil.example/templates/brand.dotm".into(),
                     },
                     Removed::MailMerge,
+                    Removed::Transform,
                 ],
                 vec![],
             ),
-            (
-                "word/webSettings.xml",
-                vec![Removed::External {
-                    kind: "frame".into(),
-                    target: "https://evil.example/frame.htm".into(),
-                }],
-                vec![],
-            ),
+            ("word/webSettings.xml", vec![Removed::Frames], vec![]),
             ("word/footnotes.xml", vec![], vec![]),
         ];
         for (name, removed, kept) in cases {
@@ -2842,6 +3055,11 @@ mod tests {
                 "linkStyles",
                 "mailMerge",
                 "connectString",
+                "Macro",
+                "Xslt",
+                "XSLT",
+                "frameset",
+                "evil",
                 "updateFields",
                 "sourceFileName",
                 "src=",
@@ -2854,6 +3072,9 @@ mod tests {
         // Each refused field's result stays as text, and the fields that stay are whole.
         let text = text(&part(&template, "word/header2.xml").unwrap().xml);
         for result in [
+            "Alternate",
+            "Nested link",
+            "Form",
             "Quarterly",
             "Included",
             "Help",
@@ -2867,6 +3088,7 @@ mod tests {
         }
         assert!(text.contains(" PAGE ") && text.contains("NUMPAGES") && text.contains("STYLEREF"));
         assert!(text.contains(r#"HYPERLINK "https://example.com/""#));
+        assert!(text.contains(" FORMTEXT ") && text.contains(r#"<w:name w:val="Text1"/>"#));
     }
 
     #[test]

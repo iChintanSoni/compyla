@@ -27,6 +27,13 @@ Two details the plan settles, written back into `spec.md` in the plan's commit:
   reported its field twice. Fields and VML attributes are now reported for the alternate's branch
   with the most of them (the first on a tie), as an object in one is reported once (§10.4, R9).
 
+Review fixes (spec.md, "Review changes"): the field pass also tracks, per open field, whether its
+instruction has a word (no re-scan per nested field), nests a field (a nested `HYPERLINK` is
+refused), and has anything Word may read otherwise (a `seen` flag per element up to its story);
+`once_per_alternate` counts subtrees so every level of nesting chooses one branch; objects stop at
+text boxes; unwrapping a root fails; `Removed` gains `Macro`, `Transform` and `Frames`; the
+generated template gains those cases; `hostile.rs` gains a long-whitespace instruction.
+
 ## Files that change
 
 - `intent/107-docx-template-sanitising/plan.md` (this plan) and `spec.md` (the two details).
