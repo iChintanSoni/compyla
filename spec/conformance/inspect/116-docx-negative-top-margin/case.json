@@ -1,0 +1,10 @@
+{
+  "description": "A negative top margin is valid (Word doesn't move text for the header) and the margins count as given.",
+  "spec": [
+    "§6.8",
+    "§10.5",
+    "C67"
+  ],
+  "oracle": "none",
+  "template": "template.docx"
+}

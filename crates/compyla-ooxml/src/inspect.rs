@@ -196,12 +196,12 @@ fn points(value: f64) -> Value {
     }
 }
 
-/// An element's lengths in twips, or `None` unless every one is present and in range: a page size
-/// must be positive, a margin may be zero. An element counts only when complete (§6.8, §10.5, C67).
+/// An element's lengths in twips, or `None` unless every one is present, finite and accepted by
+/// `valid`. An element counts only when complete (§6.8, §10.5, C67).
 fn lengths<const N: usize>(
     element: Option<&Element>,
     attributes: [&str; N],
-    positive: bool,
+    valid: impl Fn(&str, f64) -> bool,
 ) -> Option<[f64; N]> {
     let element = element?;
     let mut values = [0.0; N];
@@ -210,7 +210,7 @@ fn lengths<const N: usize>(
             .attr_ns(MAIN_W, attribute)?
             .parse::<f64>()
             .ok()
-            .filter(|v| v.is_finite() && (*v > 0.0 || (!positive && *v == 0.0)))?;
+            .filter(|v| v.is_finite() && valid(attribute, *v))?;
     }
     Some(values)
 }
@@ -270,9 +270,17 @@ fn docx(
     let section = template.find_last(main, &path)?;
     let size = section.as_ref().and_then(|s| s.child(MAIN_W, "pgSz"));
     let margins = section.as_ref().and_then(|s| s.child(MAIN_W, "pgMar"));
-    let [width, height] = lengths(size, ["w", "h"], true).unwrap_or([11_906.0, 16_838.0]);
+    let [width, height] = lengths(size, ["w", "h"], |_, v| v > 0.0).unwrap_or([11_906.0, 16_838.0]);
+    // Top and bottom may be negative (`ST_SignedTwipsMeasure`); the margins must leave room for
+    // text on the page in effect, so a hostile template can't report a page with no text area.
     let [top, right, bottom, left] =
-        lengths(margins, ["top", "right", "bottom", "left"], false).unwrap_or([1_440.0; 4]);
+        lengths(margins, ["top", "right", "bottom", "left"], |side, v| {
+            v >= 0.0 || side == "top" || side == "bottom"
+        })
+        .filter(|[top, right, bottom, left]| {
+            left + right < width && top.abs() + bottom.abs() < height
+        })
+        .unwrap_or([1_440.0; 4]);
     report.insert("styles".into(), Value::Array(styles));
     report.insert(
         "page".into(),

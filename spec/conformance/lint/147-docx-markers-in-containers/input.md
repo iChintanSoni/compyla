@@ -1,6 +1,6 @@
-# Report
-
 ::: toc
+
+# Report
 
 <!-- pagebreak -->
 
@@ -23,6 +23,12 @@
 > - Nested in the quote
 >
 >   <!-- pagebreak -->
+
+::: aside
+> In an unknown directive's quote
+>
+> <!-- pagebreak -->
+:::
 
 ::: notes
 <!-- pagebreak -->

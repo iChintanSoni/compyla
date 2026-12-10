@@ -71,9 +71,9 @@
           "required": ["top", "right", "bottom", "left"],
           "additionalProperties": false,
           "properties": {
-            "top": { "type": "number", "minimum": 0 },
+            "top": { "type": "number", "description": "May be negative: Word then doesn't move text for the header or footer (markdown-spec.md §6.8)." },
             "right": { "type": "number", "minimum": 0 },
-            "bottom": { "type": "number", "minimum": 0 },
+            "bottom": { "type": "number", "description": "May be negative: Word then doesn't move text for the header or footer (markdown-spec.md §6.8)." },
             "left": { "type": "number", "minimum": 0 }
           }
         }

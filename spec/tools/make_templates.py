@@ -614,6 +614,14 @@ def main(root=ROOT):
     # Letter page is reported as given, and margins missing two sides give the defaults.
     docx(inspect / "115-docx-partial-page/template.docx", main_type="document",
          document_body='<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="720" w:bottom="720"/></w:sectPr>')
+    # A negative top margin is valid (Word doesn't move text for the header) and counts; margins
+    # leaving no room for text on the page don't, and fall back whole (§6.8, §10.5).
+    docx(inspect / "116-docx-negative-top-margin/template.docx", main_type="document",
+         document_body='<w:sectPr><w:pgSz w:w="11906" w:h="16838"/>'
+                       '<w:pgMar w:top="-1440" w:right="720" w:bottom="720" w:left="720" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>')
+    docx(inspect / "117-docx-margins-exceed-page/template.docx", main_type="document",
+         document_body='<w:sectPr><w:pgSz w:w="11906" w:h="16838"/>'
+                       '<w:pgMar w:top="720" w:right="99999999" w:bottom="720" w:left="99999999" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>')
 
     # Supplied templates for lint and convert (§8.5, §10.4): a localized layout, bound by name or
     # by type, and house layouts the template lacks; then templates of the wrong kind, and one

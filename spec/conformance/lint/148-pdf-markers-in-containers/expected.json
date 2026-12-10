@@ -19,6 +19,16 @@
       "code": "directive_misplaced",
       "severity": "warning",
       "line": 25
+    },
+    {
+      "code": "unknown_directive",
+      "severity": "warning",
+      "line": 27
+    },
+    {
+      "code": "directive_misplaced",
+      "severity": "warning",
+      "line": 30
     }
   ]
 }
