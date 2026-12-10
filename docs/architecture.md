@@ -194,7 +194,7 @@ The output package is the template package with generated content written into i
   `Quote`, a code style, the default table style), resolved to the template's own style IDs. A style
   the template lacks is added from the house template. `.dotx` input is written out as a `.docx`.
   *Amended 2026-12-10 (markdown-spec.md C66):* tables use the template's default table style unless
-  it is Word's borderless `Normal Table`, then `Table Grid`; style lookup, adding from the house
+  there is none or it is Word's borderless `Normal Table`, then `Table Grid`; style lookup, adding from the house
   template and the house template itself are specified in markdown-spec.md §6.4.
 - **pptx**: the template's masters, layouts and theme are kept, and its sample slides are removed.
   Each composed slide is a new slide part referencing one of the template's layouts. Placeholders are
