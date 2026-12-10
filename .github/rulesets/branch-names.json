@@ -1,0 +1,23 @@
+{
+  "bypass_actors": [],
+  "conditions": {
+    "ref_name": {
+      "exclude": [
+        "~DEFAULT_BRANCH",
+        "refs/heads/[0-9]*",
+        "refs/heads/dependabot/**/*"
+      ],
+      "include": [
+        "~ALL"
+      ]
+    }
+  },
+  "enforcement": "active",
+  "name": "Branch names",
+  "rules": [
+    {
+      "type": "creation"
+    }
+  ],
+  "target": "branch"
+}
