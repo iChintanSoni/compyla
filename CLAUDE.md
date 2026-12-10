@@ -84,7 +84,9 @@ Prototype (Node ≥ 26, pnpm 11): `pnpm install`, `pnpm build`, `pnpm test`, `pn
   `--force-with-lease --force-if-includes`; never merge `main` in. Commits are signed on the branch
   and land unsigned on `main`, since GitHub can't sign a rebase merge (#130). Never pass
   `--no-gpg-sign` or `-c commit.gpgsign=false`: if signing fails, stop and ask.
-- **Commits:** an imperative subject of at most 72 characters; the body says what changed and why.
+- **Commits:** an imperative subject of at most 72 characters, no trailing period; the body says what
+  changed and why. `make setup` installs the template and the `commit-msg` hook; CI's "Commit messages"
+  job runs the same script.
 - **Real viewers:** output that changes must open in PowerPoint, Excel or Word with no repair
   prompt and a clean accessibility check. An agent can't confirm that: say in the pull request what
   output changed, and leave that checklist item for the user.

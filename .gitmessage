@@ -1,0 +1,11 @@
+# Subject: imperative, at most 72 characters, no trailing period ("Add", "Fix", "Drop"; not "Added").
+# A review fix is "Fix the review of <what was reviewed>", a new commit and never an amend.
+#
+# Then a blank line, then the body: what changed and why, wrapped at about 72 columns. The diff
+# shows how. Don't leave a "fixup!", "squash!" or "WIP" subject: CI rejects the pull request.
+#
+# Trailers last, after a blank line:
+#   Closes #<issue>            on the commit that finishes the issue
+#   Co-Authored-By: <agent> <noreply@anthropic.com>   for work an agent wrote
+#
+# Lines starting with # are removed. Set up by `make setup`; the rules: CONTRIBUTING.md.

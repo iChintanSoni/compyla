@@ -140,7 +140,13 @@ gh api "repos/{owner}/{repo}/rulesets/$id" \
 - **Determinism:** the same input gives the same bytes on every platform (markdown-spec.md §13).
 - **Hostile input:** every reader enforces its limits on the bytes themselves (§12).
 - **One core:** the Rust core is shared by every host; hosts stay thin.
-- **Commits:** an imperative subject of at most 72 characters; a body saying what changed and why.
+- **Commits:** an imperative subject of at most 72 characters, without a trailing period; a body
+  saying what changed and why. Run `make setup` once per clone: it sets `.gitmessage` as the commit
+  template and installs a `commit-msg` hook (`.githooks/`) that runs the check CI runs
+  (`.github/scripts/check-commit-message.sh`). The "Commit messages" job fails a pull request whose
+  commit has a longer subject, a trailing period, a `fixup!`, `squash!` or `WIP` subject, no blank
+  line after the subject or no body (Dependabot's commits are exempt from the body). A body of only
+  trailers (`Co-Authored-By:`, `Closes #…`) doesn't count.
 
 ## Security
 
