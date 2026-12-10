@@ -17,7 +17,7 @@ unused fields on board #9. No code, fixture or registry changes.
     in the same change, with a C row where meaning changes. Until then, an implementation that
     follows this document may fail that fixture. *(C65)*
   - §0.1 artifact table: add `spec/diagnostics.schema.json` (the registry's own format) and
-    `spec/lockfile.schema.json` (the CLI's font lockfile, §3, C62). The conformance row's "parse,
+    `spec/lockfile.schema.json` (the CLI's font lockfile, §10.3, C62). The conformance row's "parse,
     lint, compose and render" becomes "parse, lint, compose, render and inspect".
   - §11.2 (line 1632): "`validate` diagnostics come from a profile and from composing (D15).
     `render` diagnostics come from reading a supplied template and serializing." *(C65)*
