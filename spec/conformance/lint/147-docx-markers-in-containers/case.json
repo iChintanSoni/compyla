@@ -1,0 +1,10 @@
+{
+  "description": "toc and pagebreak inside a list item or a quote, at any depth, are misplaced; at the top level and inside a section they apply, and inside an ignored container they are omitted with it.",
+  "spec": [
+    "§1.5",
+    "§6.1",
+    "C66"
+  ],
+  "oracle": "corrected",
+  "format": "docx"
+}

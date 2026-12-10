@@ -610,6 +610,10 @@ def main(root=ROOT):
         padding.append(seed >> 16 & 0xFF)
     docx(inspect / "114-docx-large-body/template.docx", main_type="document", document_body=body,
          extra=[("word/media/padding.bin", "application/octet-stream", bytes(padding))])
+    # Page size and margins fall back separately, each element only when complete (§6.8, §10.5): a
+    # Letter page is reported as given, and margins missing two sides give the defaults.
+    docx(inspect / "115-docx-partial-page/template.docx", main_type="document",
+         document_body='<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="720" w:bottom="720"/></w:sectPr>')
 
     # Supplied templates for lint and convert (§8.5, §10.4): a localized layout, bound by name or
     # by type, and house layouts the template lacks; then templates of the wrong kind, and one
