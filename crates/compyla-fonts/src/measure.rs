@@ -203,14 +203,17 @@ impl<'a> Measurer<'a> {
 
     /// The characters of `text` that no font of the chain `fonts` gives, with Carlito in `style`
     /// last, maps (§3, §7.5), each occurrence in order: what a pdf reports as `glyph_missing`
-    /// (C69). Characters that advance nothing are exempt, and a line break or a tab is layout.
+    /// (C69). Characters that advance nothing are exempt, and a line break (`\n`, U+2028, U+2029)
+    /// or a tab is layout.
     pub fn unmapped(&mut self, text: &str, fonts: Fonts<'a>, style: Style) -> Vec<char> {
         let plain: Vec<char> = text.chars().collect();
         let classes = chars::classes(&plain);
         plain
             .iter()
             .zip(classes)
-            .filter(|&(&c, _)| !chars::advances_nothing(c) && c != '\n' && c != '\t')
+            .filter(|&(&c, _)| {
+                !chars::advances_nothing(c) && !matches!(c, '\n' | '\t' | '\u{2028}' | '\u{2029}')
+            })
             .filter(|&(&c, class)| {
                 matches!(
                     pick(&mut self.shapers, &fonts, style, c, class),

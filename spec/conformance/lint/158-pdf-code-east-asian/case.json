@@ -1,0 +1,19 @@
+{
+  "description": "A code run's East Asian face is the body's (§7.5): the theme's minor East Asian font is empty, so it is the body's Latin font, Brand Sans, pinned to a font mapping 東; so 東 in inline code is mapped, as in body text, not looked for in Consolas alone. A U+2028 LINE SEPARATOR is a line break, which is layout. No diagnostics.",
+  "spec": [
+    "§7.5",
+    "C68",
+    "C69"
+  ],
+  "oracle": "none",
+  "format": "pdf",
+  "template": "brand.potx",
+  "fonts": {
+    "Brand Display": {
+      "regular": "tiny.ttf"
+    },
+    "Brand Sans": {
+      "regular": "sans.ttf"
+    }
+  }
+}

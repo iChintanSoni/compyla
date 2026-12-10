@@ -132,15 +132,16 @@ impl Face {
     }
 
     /// Whether a pdf may embed the face as a subset (§7.5, C68): not where its OS/2 `fsType`'s low
-    /// four bits are 2 (restricted-licence embedding) or its bit 8 is set (no subsetting). A face
-    /// without an OS/2 table long enough to hold `fsType` may be embedded.
+    /// four bits are 2 (restricted-licence embedding), its bit 8 is set (no subsetting) or its bit 9
+    /// (bitmaps only: a pdf embeds outlines). A face without an OS/2 table long enough to hold
+    /// `fsType` may be embedded.
     pub fn embeddable(&self) -> bool {
         let fs_type = ttf_parser::RawFace::parse(&self.data, self.index)
             .ok()
             .and_then(|raw| raw.table(Tag::from_bytes(b"OS/2")))
             .and_then(|os2| os2.get(8..10))
             .map_or(0, |b| u16::from_be_bytes([b[0], b[1]]));
-        fs_type & 0x000F != 2 && fs_type & 0x0100 == 0
+        fs_type & 0x000F != 2 && fs_type & 0x0300 == 0
     }
 
     /// Whether the face maps `c` to a glyph other than `.notdef` (§3).
@@ -348,6 +349,7 @@ mod tests {
             (0x0002, false),
             (0x0100, false),
             (0x0108, false),
+            (0x0200, false),
         ] {
             assert_eq!(
                 carlito_with_fs_type(fs_type).embeddable(),

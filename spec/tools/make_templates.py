@@ -679,6 +679,16 @@ def main(root=ROOT):
     pptx(resolved / "brand.potx", main_type="template", patch=pptx_fonts)
     (resolved / "tiny.ttf").write_bytes(tiny_font())
     (resolved / "mincho.ttf").write_bytes(tiny_font("東京"))
+    # A code run's East Asian face is the body's (§7.5): the body font pinned to a font mapping 東.
+    code = root / "lint/158-pdf-code-east-asian"
+    pptx(code / "brand.potx", main_type="template")
+    (code / "tiny.ttf").write_bytes(tiny_font())
+    (code / "sans.ttf").write_bytes(tiny_font("東"))
+    # TOC entries are body text (§7.3, §7.5): lint/157's template, its heading font mapping 東京.
+    toc = root / "lint/159-pdf-toc-entries"
+    pptx(toc / "brand.potx", main_type="template", patch=pptx_fonts)
+    (toc / "tiny.ttf").write_bytes(tiny_font())
+    (toc / "mincho.ttf").write_bytes(tiny_font("東京"))
     # A notes master related by a type in another case (§8.8, §10.4).
     pptx(root / "render/125-pptx-notes-master-type-case/brand.potx", main_type="template", patch=odd_notes_master)
 

@@ -70,8 +70,9 @@ Three details the plan settles, written back into `spec.md` in the plan's commit
   draws, in document order: `Drawn { text, role: Body | Heading | Code, bold, italic, line }`, for
   section titles (Heading; italic at level 4; a section in a list item or quote is Body and bold),
   paragraphs, cells (header bold), list items, quotes (italic), inline code runs (Code) and code
-  blocks (Code). It enters sections, quotes, lists and the bodies of annotations and unknown
-  directives, but not containers (`notes`), which pdf omits. This is compose deciding what is
+  blocks (Code), and at a `toc` marker outside list items and quotes its entries (level 1–3
+  headings with a title, as plain Body text). It enters sections, quotes, lists and the bodies of
+  annotations and unknown directives, but not containers (`notes`), which pdf omits. This is compose deciding what is
   drawn in which role (D15); #109's model will subsume it.
 - `crates/compyla/src/pdf.rs` (new): pdf's validate-stage font checks (§7.5, C68, C69).
   - The theme's fonts from `ThemeFonts::of`, else `ThemeFonts::house()`. The families: major and
@@ -104,8 +105,12 @@ Three details the plan settles, written back into `spec.md` in the plan's commit
   - lint/155-docx-font-style-unresolved: the same for docx: none.
   - lint/156-pdf-font-restricted: Brand Sans pinned to a font with `fsType` 2, Brand Display pinned
     normally: one `font_unresolved`.
-  - lint/157-pdf-theme-font-resolved: a template whose minor East Asian font is pinned to a tiny
-    font mapping `東`: none.
+  - lint/157-pdf-theme-font-resolved: lint/144's template, its four theme families pinned (none of
+    its other typefaces reported), the heading's East Asian font mapping `東京`: the heading has no
+    missing glyph, and the body paragraph, in Brand Sans and Carlito, gives two `glyph_missing`.
+  - From the review: lint/158-pdf-code-east-asian (a code run's East Asian face is the body's, and
+    U+2028 is a line break: none) and lint/159-pdf-toc-entries (TOC entries checked in body text,
+    at the marker's line: two `glyph_missing`).
 - `crates/compyla/tests/hostile.rs`: a pdf lint of a large number of distinct unmapped characters
   finishes in linear time, with the cap.
 - After merge: a comment on #109 noting `flow::drawn` and `Font::Mono` (the measurement it inherits),

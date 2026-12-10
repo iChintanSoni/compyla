@@ -135,14 +135,14 @@ pub(crate) fn check(
     flow::drawn(&document.body, &mut |d| drawn.push(d));
     let role_families = |role: Role| -> [usize; 3] {
         let [latin, east_asian, complex] = match role {
-            Role::Body => &theme.minor,
             Role::Heading => &theme.major,
-            Role::Code => &theme.minor,
+            Role::Body | Role::Code => &theme.minor,
         };
-        let latin = if role == Role::Code { CODE } else { latin };
-        // An empty East Asian or complex font means the latin one (§3).
+        // An empty East Asian or complex font means the latin one (§3); a code run's are the
+        // body's, and only its latin face is the code face (§7.5).
         let or_latin = |f: &str| index(if f.is_empty() { latin } else { f });
-        [index(latin), or_latin(east_asian), or_latin(complex)]
+        let code = if role == Role::Code { CODE } else { latin };
+        [index(code), or_latin(east_asian), or_latin(complex)]
     };
     let mut used: Vec<(usize, Style)> = Vec::new();
     let mut seen = HashSet::new();
@@ -236,7 +236,7 @@ pub(crate) fn check(
                         u32::from(c)
                     ),
                 )
-                .hint("Pin a font that has it for the template's font in compyla.lock, or use a template whose theme fonts cover it.");
+                .hint("Pin a font that has it in compyla.lock for the theme font the text is in (the body, heading or East Asian font, or Consolas for code), or use a template whose theme fonts cover it.");
                 if let Some(line) = d.line {
                     diagnostic = diagnostic.at_line(line);
                 }
