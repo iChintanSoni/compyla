@@ -19,8 +19,8 @@ Facts about Typst below were read from the 0.15.1 sources (`typst-pdf`, `typst-l
 
 - **R1. Theme tokens.** A pdf takes from its template's theme, read as §9.2 reads it: the twelve
   colours and the major and minor fonts (Latin, East Asian, complex script). A colour slot the theme
-  leaves out or that can't be read takes Office's default, and a font without a Latin typeface
-  (blank) Office's (Calibri Light, Calibri). Nothing else of a docx or pptx template is read for a
+  leaves out or that can't be read takes Office's default, and a font whose Latin typeface is blank
+  Office's (Calibri Light, Calibri); §9.2's 31-character cap is a workbook's, not a pdf's. Nothing else of a docx or pptx template is read for a
   pdf except a docx template's page setup (R14) and language (R17): not its styles, numbering,
   headers, footers or masters.
 - **R2. No template.** Without a template, or with one without a theme (`no_theme`), the theme is
@@ -71,6 +71,8 @@ Facts about Typst below were read from the 0.15.1 sources (`typst-pdf`, `typst-l
   Oblique), the monospace font Typst bundles (`typst-assets`, Bitstream Vera licence), and measures
   it by its fixed advance, 1,233/2,048 em, in pdf only; docx and pptx keep Consolas's 1,126/2,048.
   Task boxes are always drawn in DejaVu Sans Mono Book, which has ☐ and ☑ (Carlito has neither).
+  A code run's latin face is the code face, and its East Asian and complex faces are the body's
+  (the theme's minor), as Word's `Inline Code` sets only the Latin fonts.
 - **R12. Tables.** As §6.6's `Table Grid`: ½ pt black borders inside and out, 5.4 pt cell margins
   left and right and 0 top and bottom, each cell one body-text paragraph (8 pt after) aligned to
   its column, the header row bold and repeated at the top of each page it spans. Column widths are
@@ -139,8 +141,10 @@ Facts about Typst below were read from the 0.15.1 sources (`typst-pdf`, `typst-l
   maps produces `glyph_missing` (warning, strict-promotable, validate stage, position `node`), once
   per distinct character, at the first block that draws it, naming the character and its code
   point. Characters that advance nothing (§3: default-ignorables, controls) are exempt; a line break
-  and a tab are layout. What is drawn: run text, code, cell text, list numbers and bullets, the
-  unresolved-image fallback (§5), TOC entries; not alt text, link destinations or metadata. The
+  and a tab are layout. What is checked: run text, code, cell text and TOC entries (heading text);
+  not alt text, link destinations or metadata. List markers can't be missing: Carlito, which ends
+  every chain, maps them all. The unresolved-image fallback (§5) isn't checked: its image is already reported, and
+  checking it would resolve every asset twice. The
   character is drawn as its class face's `.notdef`. Being validate-stage, `lint --strict` and
   `convert --strict` agree (C40); the renderer doesn't report it again.
 - **R26. Typst is data-only.** Document text, slugs and alt text reach Typst only as data: the
